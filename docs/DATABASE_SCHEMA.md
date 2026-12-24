@@ -1,0 +1,302 @@
+# Step 7 database foundation
+
+Step 11 local draft extends `shop_media` with a same-shop catalogue-item
+reference and `profiles` with an owner-scoped avatar path. These changes are
+**not deployed**; see [STORAGE_ARCHITECTURE.md](STORAGE_ARCHITECTURE.md).
+
+Step 10's deployed policy design is documented in [DATABASE_SECURITY.md](DATABASE_SECURITY.md).
+
+## Status and scope
+
+The source of truth is `supabase/migrations/20261220000100_campus_foundation.sql`.
+It creates 14 empty tables. No authentication workflow, auth-user trigger, public
+policy, upload bucket, Realtime publication, dashboard, seed, order or payment
+is included. Existing frontend sample data and designs remain unchanged.
+
+The migration was manually applied remotely and its migration history reconciled.
+It and the rollback-only tests subsequently passed in isolated PostgreSQL 17.12.
+Remote public-schema types were CLI-generated and compared with the original manual
+definitions: all 14 tables and 16 enums match. `src/types/database.generated.ts`
+holds the generated contract; `database.ts` is the stable application import boundary.
+See STEP_7_REPORT.md for verification evidence and limitations. Do not reapply Step 7.
+
+## Architecture and relationships
+
+UUIDs identify entities. Profiles reuse `auth.users.id`; other entity IDs default
+to `gen_random_uuid()`. Join-table identity is composite; live status uses
+`shop_id` as its primary key. Absolute timestamps use `timestamptz`; weekly
+opening times use local `time without time zone`. All business schedules are
+interpreted in **Asia/Kolkata**. This is a single-campus convention, not a server
+timezone setting.
+
+| Table | Purpose and principal relationship |
+| --- | --- |
+| profiles | Optional one-to-one application profile for an Auth user; student is the default role |
+| campus_zones | Extensible zone records; one zone can contain many shops |
+| shop_categories | Extensible directory taxonomy |
+| shops | Published business identity, optional location/contact, separate verification and publication state |
+| shop_category_assignments | Many-to-many category membership; at most one primary category per shop |
+| shopkeeper_assignments | Many-to-many profile/shop management assignments, with explicit status and scope |
+| shopkeeper_access_requests | Private requests for an existing shop or a proposed unlisted shop |
+| catalog_categories | Shop-owned menu/product/service groupings |
+| catalog_items | Shop-owned priced items; composite foreign key keeps category and shop consistent |
+| shop_business_hours | Weekly opening sessions or explicit closed-day records |
+| shop_hours_exceptions | Dated replacement sessions or explicit whole-day closures |
+| shop_live_status | Optional one-to-one current manual status override |
+| shop_announcements | Shop-owned notices/offers with publication state and validity window |
+| shop_media | Shop-owned storage references, gallery ordering and optional unique cover |
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--o| PROFILES : has
+  CAMPUS_ZONES o|--o{ SHOPS : locates
+  SHOPS ||--o{ SHOP_CATEGORY_ASSIGNMENTS : has
+  SHOP_CATEGORIES ||--o{ SHOP_CATEGORY_ASSIGNMENTS : classifies
+  PROFILES ||--o{ SHOPKEEPER_ASSIGNMENTS : assigned
+  SHOPS ||--o{ SHOPKEEPER_ASSIGNMENTS : managed
+  PROFILES ||--o{ SHOPKEEPER_ACCESS_REQUESTS : requests
+  SHOPS o|--o{ SHOPKEEPER_ACCESS_REQUESTS : target
+  SHOPS ||--o{ CATALOG_CATEGORIES : contains
+  SHOPS ||--o{ CATALOG_ITEMS : owns
+  CATALOG_CATEGORIES ||--o{ CATALOG_ITEMS : groups
+  SHOPS ||--o{ SHOP_BUSINESS_HOURS : schedules
+  SHOPS ||--o{ SHOP_HOURS_EXCEPTIONS : overrides
+  SHOPS ||--o| SHOP_LIVE_STATUS : reports
+  SHOPS ||--o{ SHOP_ANNOUNCEMENTS : publishes
+  SHOPS ||--o{ SHOP_MEDIA : illustrates
+```
+
+Reviewer, assigner, announcement author and live-status updater fields also refer
+to profiles. These references record attribution; they do not confer authority.
+
+## Important constraints and design decisions
+
+- Names/titles/content required by their entities reject blank strings. Slugs
+  are unique, lowercase, hyphen-separated identifiers.
+- Latitude and longitude must both be null or both be present, with valid bounds.
+  No real campus zones, coordinates, shops or users are seeded.
+- Shop publication (draft/published/archived), verification, and operational
+  status are independent. Price range is optional; ratings, starting prices,
+  and current schedule-derived status are not redundantly stored.
+- Catalogue prices use `numeric(12,2)`, reject negatives and NaN, and allow null
+  for enquiry pricing. Currency is an uppercase three-letter code defaulting to
+  INR; the database does not validate membership in an external currency registry.
+  Optional original price must be at least the current non-null price.
+- Dietary labels apply only to food items. Category membership is required and
+  enforced through `(shop_id, catalog_category_id)` referencing
+  `catalog_categories(shop_id, id)`.
+- Each user/shop assignment is unique. Revocation changes its status; a future
+  audit-history module can record transitions. A global shopkeeper role does
+  not grant access to any shop.
+- Requests have exactly one target: existing shop OR nonblank proposed name.
+  Pending/withdrawn requests have no review metadata; approved requests need a
+  reviewer/time; rejected requests also need a nonblank reason. Review time
+  cannot precede creation. Partial unique indexes prevent duplicate pending
+  requests per requester/shop or normalized proposed name.
+  These checks enforce state consistency, not approval authorization or a
+  state-transition workflow.
+- One live-status record is allowed per shop; expiry, if supplied, must be after
+  its update timestamp. Status updates refresh `updated_at`; updating an expired
+  override requires clearing or renewing its expiry.
+- Announcements require expiry after start. No expiry means indefinite validity.
+- Storage references include bucket plus path, not binaries or signed URLs.
+  Bucket/path pairs are unique; absolute paths, parent traversal segments and
+  URL-shaped paths are rejected. Alt text is required. One cover per shop is
+  enforced with a partial unique index. No Storage foreign key or bucket is
+  created until Step 11.
+- A private invoker-rights trigger refreshes `updated_at` with `clock_timestamp()`
+  on updates. No SECURITY DEFINER function is added. Creation timestamps are
+  defaults, not an immutable audit log; privileged database writers remain trusted.
+
+## Business hours and exceptions
+
+Sunday is 0 and Saturday is 6 (PostgreSQL DOW). Each opening session is a row.
+Multiple nonoverlapping sessions on the same day are supported. An explicit
+closed row has `is_closed=true`, null times, and `closes_next_day=false`.
+No row means **unknown**, not closed.
+
+For open rows, both times are required. A same-day session closes after it opens.
+An overnight session closes the next day at or before the opening clock time;
+equal times with the next-day flag represent exactly 24 hours. Durations over
+24 hours and zero-length same-day sessions are forbidden. Use 00:00 next day
+instead of 24:00.
+
+Generated `occupied_week` values are half-open microsecond ranges within a week.
+Saturday-to-Sunday sessions split at the week boundary into a multirange.
+A GiST exclusion constraint compares shop identity and overlap. It rejects
+duplicates, intersecting sessions, and closed/open contradictions, including
+cross-day and cross-week conflicts, under concurrent writes. Adjacent sessions
+are allowed. A confirmed closed day prohibits carryover from the previous day:
+shorten that prior session if necessary.
+
+Exceptions use local dates and generated `tsrange` values. A closed exception
+occupies its whole date. Multiple disjoint special sessions are allowed; overlaps,
+duplicates and conflicting next-day closures are rejected across dates.
+Regular and exceptional schedules are stored separately: an exception is allowed
+to intentionally contradict regular hours. The consumer resolves precedence.
+
+The exclusion approach uses PostgreSQL's native range/multirange indexes and
+`btree_gist`; see the [PostgreSQL 15 range documentation](https://www.postgresql.org/docs/15/rangetypes.html).
+Target PostgreSQL 14 or later. The extension must be installed in `extensions`
+or `public`, which are on the migration's controlled local search path. Stop
+and reconcile the environment if it is installed elsewhere.
+
+### Future operational status evaluation (not implemented here)
+
+1. An active manual override wins if status is not unknown and expiry is absent
+   or later than the evaluation instant. A null expiry is deliberately indefinite;
+   a future management UI should normally require an explicit short expiry.
+2. Otherwise use dated exceptions for the local date, including carryover from
+   a previous date's exception. An explicit exception on the current date
+   replaces all regular intervals on that date, including regular carryover.
+   Clip regular intervals at date boundaries before applying replacements.
+3. With no applicable exception, use regular sessions including previous-day
+   overnight carryover. A known day's gaps are closed; missing schedule data
+   must remain unknown outside any known active carryover.
+4. Busy is a manual operational label; it must not be inferred from opening hours.
+
+Expired records remain stored but must be ignored. Publication remains a separate
+visibility gate. Steps 10/12 must implement and test the consumer and policy logic.
+
+## Deletion and indexing
+
+Auth-user deletion cascades to its profile. Owned assignments and requests cascade
+from a deleted requesting profile. Reviewer references use RESTRICT so review
+history cannot silently lose required attribution; a reviewed profile can therefore
+block Auth deletion until an explicit retention/anonymization workflow is designed.
+Optional assigner/author/updater references use SET NULL.
+
+Hard-deleting a shop cascades to its owned catalogues, assignments, hours, status,
+announcements and media. Requests referencing that shop use RESTRICT to retain
+request history. Prefer archival for real listings. Categories and zones use
+RESTRICT when referenced. Catalogue category deletion uses NO ACTION and fails
+while items remain, while permitting statement-level cascading shop deletion.
+Reassign or remove items explicitly before deleting a category.
+
+Primary and unique constraints already supply indexes for UUIDs, slugs, and
+assignment pairs. Additional indexes cover reverse category membership, zone
+foreign keys, publication/creation order, shop/status assignments, request
+requester/shop/reviewer/queue lookups, catalogues by category/order, hours by
+shop/day/date, announcements by shop/status/start, optional actor FKs, and media
+gallery order. Exclusion constraints supply their own GiST indexes. No speculative
+full-text, geospatial or inventory index is added.
+
+## Security boundary
+
+Every new public table has ENABLE and FORCE ROW LEVEL SECURITY, no policies, and
+all privileges revoked from PUBLIC, anon and authenticated. This blocks both
+reads and writes now, including profile roles, account status, access requests and
+approvals. There is no self-registration trigger or role mutation endpoint.
+
+The migration grants only SELECT/INSERT/UPDATE/DELETE to service_role on its new
+tables. Supabase service_role bypasses RLS; its key remains server-only and is
+not needed by the public frontend. It must never be used as a shortcut for public
+reads. Database owners/superusers and bypass-RLS roles are trusted administrators.
+
+Helper functions live in `campus_private`, outside the public API schema, use a
+fixed pg_catalog search path, and are invoker-rights. Public execution is revoked.
+Only service_role receives schema usage and execution of the generated-hours
+helper. No existing tables, policies, grants or project-wide default privileges
+are modified. Future tables must receive their own explicit protection.
+
+Steps 8–10 still need identity provisioning, protected role updates, active-account
+checks, approval authorization, per-shop assignment checks and least-privilege
+public/owner/admin policies. Do not merely grant all profile columns and add an
+own-row policy: that would permit users to change privileged fields.
+
+## Frontend compatibility and deliberate differences
+
+- Existing frontend IDs and category/zone unions describe illustrative sample data.
+  SQL uses UUIDs and editable category/zone tables; sample IDs cannot be inserted
+  directly. No category or location is presented as verified.
+- Shop-type, price-range, dietary and availability enum values match current
+  TypeScript spelling, including hyphens. The existing contributor profile role
+  is preserved; visitor is never persisted.
+- Category membership is many-to-many. Added `is_primary` permits the current
+  single-category display; at most one primary is enforced. Choosing at least
+  one primary before publication is a future publishing-validation requirement.
+- Added `catalog_mode`, `contact_note`, `original_price`, weekly `note`,
+  exception `sort_order` and `storage_bucket` preserve current display needs or
+  disambiguate references.
+- Added weekly `is_closed` distinguishes closed from unknown without another
+  table. Generated occupied ranges exist solely to enforce overlap constraints.
+- `shopkeeper_access_requests`, `catalog_*`, `shop_business_hours` and
+  `shop_announcements` supersede the preliminary menu-only/request names in the
+  original architecture.
+- Display labels, hours strings, newness, starting price, offerings previews and
+  last-updated labels should be derived in the Step 12 adapter. Reviews/ratings
+  stay absent until backed by verified review data. No item-image table is added;
+  item media can be added with a later storage migration.
+- Nullable prices and unknown/busy/temporarily_closed statuses require explicit
+  frontend adaptation in Step 12. Do not silently convert null prices to zero,
+  or unknown operational status to closed. Current frontend
+  temporarily_unavailable can map from temporarily_closed.
+- Existing clients already use `Database`; replacing the placeholder supplies
+  typed tables without changing runtime data access. Types include Row/Insert/
+  Update, enum values, public FK relationship metadata, and generated columns
+  excluded from writes. PostgreSQL numeric maps to number as in Supabase
+  generated types; keep exact monetary calculation on the database side.
+
+## Safe migration and verification workflow
+
+1. Confirm the project reference in the dashboard and obtain explicit permission
+   before any remote schema write. Back up valuable data under the project's
+   existing backup process. Do not use reset or delete migration history.
+2. Use an installed Supabase CLI. If no config exists, initialize local configuration
+   with `npx supabase init`; preserve existing files. Start Docker, then
+   `npx supabase start` and `npx supabase migration up --local` in a fresh,
+   isolated local project. This applies pending migrations without resetting data.
+3. Run `supabase/preflight.sql` against the intended database using its SQL editor
+   or an authenticated psql connection. Review existing objects, enum names,
+   private schema, extension location, role flags and grants. If migration history
+   exists, inspect it too. This migration intentionally fails on conflicting
+   object names instead of silently adopting an unknown schema.
+4. Run `supabase/tests/campus_foundation.sql` only against an isolated test
+   database, as an owner with permission to create transactional Auth fixtures
+   and SET ROLE. Example using an already configured libpq service (no password
+   in command history):
+   ```powershell
+   $env:PGSERVICE = "nitr-local"
+   psql -X -v ON_ERROR_STOP=1 -f supabase/preflight.sql
+   psql -X -v ON_ERROR_STOP=1 -f supabase/tests/campus_foundation.sql
+   ```
+   The test uses BEGIN/ROLLBACK and leaves no accounts or fixtures. If execution
+   aborts inside an interactive session, issue ROLLBACK. Do not run against
+   production; role/grant assertions assume the Step 7 default-deny state.
+5. For an authorized, confirmed remote target:
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref <confirmed-project-ref>
+   npx supabase migration list --linked
+   npx supabase db push --dry-run
+   ```
+   Stop for any unknown history, object conflict or unexpected pending migration.
+   After review and authorization, apply with `npx supabase db push`. The initial
+   migration is transactional and non-destructive; it does not use DROP or seed
+   production data. Never mark it applied unless it actually succeeded.
+6. Generate types to a **temporary** file, check that generation succeeded and
+   review the diff before replacing `src/types/database.generated.ts`:
+   ```powershell
+   npx supabase gen types typescript --remote --schema public > database.generated.tmp
+   if ($LASTEXITCODE -ne 0) { throw "Type generation failed; preserve existing types." }
+   ```
+   Compare the output with the current generated types; preserve application aliases
+   separately. Do not redirect failed generator output over the current types.
+7. Run `npm run typecheck`, `npm run lint`, `npm run build`, then verify existing
+   routes and `/api/health/supabase`. The health endpoint validates Auth
+   reachability/key acceptance only; it does not validate tables, RLS or migrations.
+
+## Extensibility and limitations
+
+Future reviews, favourites, recently viewed entries, reports and notifications can
+reference profiles and shops. Crowd observations and price-history records can
+reference shop or catalogue IDs with their own timestamps. Campus facilities,
+events, lost-and-found and marketplace listings should remain separate domain
+tables. Future orders must snapshot purchased prices/items and retain appropriate
+history rather than depend on mutable catalogue values. None is created now.
+
+Local SQL behavior, remote schema catalogs and generated types have been checked.
+Simultaneous-session exclusion behavior and deployed API permission integration
+have not been independently exercised. Storage existence, phone/email
+validation, assignment authority and request transitions require their later
+workflows. Application HTTP checks are not interactive browser or visual testing.

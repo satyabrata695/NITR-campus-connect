@@ -1,0 +1,469 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "campus_zones": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"slug": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"slug": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"catalog_categories": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"shop_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"shop_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"shop_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_categories_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"catalog_items": {
+                  Row: {
+                    "availability_status": Database["public"]['Enums']["availability_status"],"catalog_category_id": string,"created_at": string,"currency": string,"description": string | null,"dietary_type": Database["public"]['Enums']["dietary_type"] | null,"id": string,"is_active": boolean,"is_featured": boolean,"item_type": Database["public"]['Enums']["catalog_item_type"],"name": string,"original_price": number | null,"price": number | null,"shop_id": string,"sort_order": number,"unit": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "availability_status"?: Database["public"]['Enums']["availability_status"],"catalog_category_id": string,"created_at"?: string,"currency"?: string,"description"?: string | null,"dietary_type"?: Database["public"]['Enums']["dietary_type"] | null,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"item_type": Database["public"]['Enums']["catalog_item_type"],"name": string,"original_price"?: number | null,"price"?: number | null,"shop_id": string,"sort_order"?: number,"unit"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "availability_status"?: Database["public"]['Enums']["availability_status"],"catalog_category_id"?: string,"created_at"?: string,"currency"?: string,"description"?: string | null,"dietary_type"?: Database["public"]['Enums']["dietary_type"] | null,"id"?: string,"is_active"?: boolean,"is_featured"?: boolean,"item_type"?: Database["public"]['Enums']["catalog_item_type"],"name"?: string,"original_price"?: number | null,"price"?: number | null,"shop_id"?: string,"sort_order"?: number,"unit"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_items_category_fk"
+      columns: ["shop_id","catalog_category_id"]
+isOneToOne: false
+      referencedRelation: "catalog_categories"
+      referencedColumns: ["shop_id","id"]
+    },{
+      foreignKeyName: "catalog_items_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "account_status": Database["public"]['Enums']["account_status"],"avatar_storage_path": string | null,"avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"role": Database["public"]['Enums']["profile_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_status"?: Database["public"]['Enums']["account_status"],"avatar_storage_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"role"?: Database["public"]['Enums']["profile_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "account_status"?: Database["public"]['Enums']["account_status"],"avatar_storage_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"role"?: Database["public"]['Enums']["profile_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_announcements": {
+                  Row: {
+                    "announcement_type": Database["public"]['Enums']["announcement_type"],"content": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"publication_status": Database["public"]['Enums']["publication_status"],"shop_id": string,"starts_at": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "announcement_type"?: Database["public"]['Enums']["announcement_type"],"content": string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_id": string,"starts_at"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "announcement_type"?: Database["public"]['Enums']["announcement_type"],"content"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_id"?: string,"starts_at"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_announcements_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_announcements_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_business_hours": {
+                  Row: {
+                    "closes_at": string | null,"closes_next_day": boolean,"created_at": string,"day_of_week": number,"id": string,"is_closed": boolean,"note": string | null,"occupied_week": unknown,"opens_at": string | null,"shop_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at"?: string | null,"closes_next_day"?: boolean,"created_at"?: string,"day_of_week": number,"id"?: string,"is_closed"?: boolean,"note"?: string | null,"occupied_week"?: never,"opens_at"?: string | null,"shop_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "closes_at"?: string | null,"closes_next_day"?: boolean,"created_at"?: string,"day_of_week"?: number,"id"?: string,"is_closed"?: boolean,"note"?: string | null,"occupied_week"?: never,"opens_at"?: string | null,"shop_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_business_hours_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_categories": {
+                  Row: {
+                    "created_at": string,"description": string | null,"icon_key": string | null,"id": string,"is_active": boolean,"name": string,"slug": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"icon_key"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"slug": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"icon_key"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"slug"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_category_assignments": {
+                  Row: {
+                    "category_id": string,"created_at": string,"is_primary": boolean,"shop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"is_primary"?: boolean,"shop_id": string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"is_primary"?: boolean,"shop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_category_assignments_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "shop_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_category_assignments_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_hours_exceptions": {
+                  Row: {
+                    "closes_at": string | null,"closes_next_day": boolean,"created_at": string,"exception_date": string,"id": string,"is_closed": boolean,"occupied_dates": unknown,"opens_at": string | null,"reason": string | null,"shop_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at"?: string | null,"closes_next_day"?: boolean,"created_at"?: string,"exception_date": string,"id"?: string,"is_closed"?: boolean,"occupied_dates"?: never,"opens_at"?: string | null,"reason"?: string | null,"shop_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "closes_at"?: string | null,"closes_next_day"?: boolean,"created_at"?: string,"exception_date"?: string,"id"?: string,"is_closed"?: boolean,"occupied_dates"?: never,"opens_at"?: string | null,"reason"?: string | null,"shop_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_hours_exceptions_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_live_status": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"shop_id": string,"status": Database["public"]['Enums']["operational_status"],"status_message": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"shop_id": string,"status"?: Database["public"]['Enums']["operational_status"],"status_message"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"shop_id"?: string,"status"?: Database["public"]['Enums']["operational_status"],"status_message"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_live_status_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: true
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_live_status_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_media": {
+                  Row: {
+                    "alt_text": string,"catalog_item_id": string | null,"created_at": string,"id": string,"is_cover": boolean,"media_type": Database["public"]['Enums']["media_type"],"shop_id": string,"sort_order": number,"storage_bucket": string,"storage_path": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt_text": string,"catalog_item_id"?: string | null,"created_at"?: string,"id"?: string,"is_cover"?: boolean,"media_type"?: Database["public"]['Enums']["media_type"],"shop_id": string,"sort_order"?: number,"storage_bucket": string,"storage_path": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "alt_text"?: string,"catalog_item_id"?: string | null,"created_at"?: string,"id"?: string,"is_cover"?: boolean,"media_type"?: Database["public"]['Enums']["media_type"],"shop_id"?: string,"sort_order"?: number,"storage_bucket"?: string,"storage_path"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_media_item_same_shop_fk"
+      columns: ["shop_id","catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "catalog_items"
+      referencedColumns: ["shop_id","id"]
+    },{
+      foreignKeyName: "shop_media_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shopkeeper_access_requests": {
+                  Row: {
+                    "created_at": string,"id": string,"message": string | null,"proposed_shop_name": string | null,"rejection_reason": string | null,"request_status": Database["public"]['Enums']["request_status"],"requester_id": string,"reviewed_at": string | null,"reviewed_by": string | null,"shop_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"message"?: string | null,"proposed_shop_name"?: string | null,"rejection_reason"?: string | null,"request_status"?: Database["public"]['Enums']["request_status"],"requester_id": string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"shop_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"message"?: string | null,"proposed_shop_name"?: string | null,"rejection_reason"?: string | null,"request_status"?: Database["public"]['Enums']["request_status"],"requester_id"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"shop_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopkeeper_access_requests_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_access_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_access_requests_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shopkeeper_assignments": {
+                  Row: {
+                    "assigned_by": string | null,"assignment_role": Database["public"]['Enums']["assignment_role"],"assignment_status": Database["public"]['Enums']["assignment_status"],"created_at": string,"id": string,"shop_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_by"?: string | null,"assignment_role"?: Database["public"]['Enums']["assignment_role"],"assignment_status"?: Database["public"]['Enums']["assignment_status"],"created_at"?: string,"id"?: string,"shop_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "assigned_by"?: string | null,"assignment_role"?: Database["public"]['Enums']["assignment_role"],"assignment_status"?: Database["public"]['Enums']["assignment_status"],"created_at"?: string,"id"?: string,"shop_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopkeeper_assignments_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_assignments_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_assignments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shops": {
+                  Row: {
+                    "campus_zone_id": string | null,"catalog_mode": Database["public"]['Enums']["catalog_mode"],"contact_email": string | null,"contact_note": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"id": string,"is_featured": boolean,"latitude": number | null,"location_description": string | null,"longitude": number | null,"name": string,"price_range": Database["public"]['Enums']["price_range"] | null,"publication_status": Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description": string | null,"slug": string,"updated_at": string,"verification_status": Database["public"]['Enums']["verification_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name": string,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug": string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
+                  }
+                  Update: {
+                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name"?: string,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type"?: Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug"?: string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shops_campus_zone_id_fkey"
+      columns: ["campus_zone_id"]
+isOneToOne: false
+      referencedRelation: "campus_zones"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "admin_review_shopkeeper_request":
+{ Args: { "decision": Database["public"]['Enums']["request_status"],"reason"?: string,"target": string }; Returns: boolean
+                           },
+"admin_set_account_status":
+{ Args: { "new_status": Database["public"]['Enums']["account_status"],"target": string }; Returns: boolean
+                           },
+"admin_set_announcement_state":
+{ Args: { "new_publication": Database["public"]['Enums']["publication_status"],"target": string }; Returns: boolean
+                           },
+"admin_set_shop_state":
+{ Args: { "new_publication": Database["public"]['Enums']["publication_status"],"new_verification": Database["public"]['Enums']["verification_status"],"target": string }; Returns: boolean
+                           },
+"current_authorization":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_shop_cover_image":
+{ Args: { "target_media": string,"target_shop": string }; Returns: boolean
+                           }
+          }
+          Enums: {
+            "account_status": "active"|"suspended"|"disabled","announcement_type": "notice"|"offer","assignment_role": "manager"|"editor","assignment_status": "pending"|"active"|"revoked","availability_status": "available"|"low_stock"|"out_of_stock","catalog_item_type": "food"|"product"|"service","catalog_mode": "menu"|"products"|"services","dietary_type": "veg"|"non-veg"|"egg","media_type": "image","operational_status": "open"|"closed"|"busy"|"temporarily_closed"|"unknown","price_range": "budget"|"moderate"|"higher","profile_role": "student"|"shopkeeper"|"admin"|"contributor","publication_status": "draft"|"published"|"archived","request_status": "pending"|"approved"|"rejected"|"withdrawn","shop_type": "restaurant"|"cafe-canteen"|"retail-store"|"print-stationery"|"repair-service","verification_status": "unverified"|"pending"|"verified"|"rejected"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "account_status": ["active", "suspended", "disabled"],"announcement_type": ["notice", "offer"],"assignment_role": ["manager", "editor"],"assignment_status": ["pending", "active", "revoked"],"availability_status": ["available", "low_stock", "out_of_stock"],"catalog_item_type": ["food", "product", "service"],"catalog_mode": ["menu", "products", "services"],"dietary_type": ["veg", "non-veg", "egg"],"media_type": ["image"],"operational_status": ["open", "closed", "busy", "temporarily_closed", "unknown"],"price_range": ["budget", "moderate", "higher"],"profile_role": ["student", "shopkeeper", "admin", "contributor"],"publication_status": ["draft", "published", "archived"],"request_status": ["pending", "approved", "rejected", "withdrawn"],"shop_type": ["restaurant", "cafe-canteen", "retail-store", "print-stationery", "repair-service"],"verification_status": ["unverified", "pending", "verified", "rejected"]
+          }
+        }
+} as const

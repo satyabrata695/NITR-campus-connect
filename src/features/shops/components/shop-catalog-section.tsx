@@ -1,0 +1,358 @@
+"use client";
+
+import * as React from "react";
+import { Search, Sparkles, Utensils, Wrench, Package, X } from "lucide-react";
+import { EmptyState } from "@/components/layout/state-blocks";
+import { PriceDisplay } from "@/components/shared/display-blocks";
+import { ItemAvailabilityBadge } from "@/components/shared/status-indicators";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import type {
+  CatalogCategory,
+  CatalogItem,
+  CatalogMode,
+  DietaryType,
+} from "../types/shop";
+
+interface ShopCatalogSectionProps {
+  catalogMode: CatalogMode;
+  categories: CatalogCategory[];
+  items: CatalogItem[];
+}
+
+const CATALOG_COPY: Record<
+  CatalogMode,
+  {
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    Icon: typeof Utensils;
+  }
+> = {
+  menu: {
+    title: "Menu & Prices",
+    subtitle:
+      "Illustrative sample menu showing categories, dietary tags, and item-level availability.",
+    searchPlaceholder: "Search dishes, snacks, or drinks...",
+    Icon: Utensils,
+  },
+  products: {
+    title: "Products & Supplies",
+    subtitle:
+      "Illustrative sample catalog showing product categories, unit prices, and stock availability.",
+    searchPlaceholder: "Search notebooks, supplies, or products...",
+    Icon: Package,
+  },
+  services: {
+    title: "Services & Rates",
+    subtitle:
+      "Illustrative sample rate card showing available services and indicative pricing.",
+    searchPlaceholder: "Search services or rates...",
+    Icon: Wrench,
+  },
+};
+
+function DietaryIndicator({ dietary }: { dietary: DietaryType }) {
+  const styles: Record<
+    DietaryType,
+    { label: string; border: string; dot: string }
+  > = {
+    veg: {
+      label: "Veg",
+      border: "border-status-open",
+      dot: "bg-status-open",
+    },
+    "non-veg": {
+      label: "Non-Veg",
+      border: "border-destructive",
+      dot: "bg-destructive",
+    },
+    egg: {
+      label: "Egg",
+      border: "border-warning",
+      dot: "bg-warning",
+    },
+  };
+
+  const config = styles[dietary];
+
+  return (
+    <span
+      title={config.label}
+      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border",
+          config.border
+        )}
+      >
+        <span className={cn("h-1.5 w-1.5 rounded-full", config.dot)} />
+      </span>
+      <span>{config.label}</span>
+    </span>
+  );
+}
+
+export function ShopCatalogSection({
+  catalogMode,
+  categories,
+  items,
+}: ShopCatalogSectionProps) {
+  const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [availableOnly, setAvailableOnly] = React.useState(false);
+
+  const copy = CATALOG_COPY[catalogMode];
+  const HeaderIcon = copy.Icon;
+
+  const filteredItems = React.useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+
+    return items.filter((item) => {
+      if (selectedCategory !== "all" && item.categoryId !== selectedCategory) {
+        return false;
+      }
+      if (availableOnly && item.availability === "out_of_stock") {
+        return false;
+      }
+      if (needle) {
+        const text = `${item.name} ${item.description}`.toLowerCase();
+        if (!text.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [items, selectedCategory, searchQuery, availableOnly]);
+
+  const groupedByCategory = React.useMemo(() => {
+    return categories
+      .map((category) => ({
+        category,
+        items: filteredItems.filter((item) => item.categoryId === category.id),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [categories, filteredItems]);
+
+  const hasActiveFilter =
+    selectedCategory !== "all" ||
+    searchQuery.trim().length > 0 ||
+    availableOnly;
+
+  const resetFilters = () => {
+    setSelectedCategory("all");
+    setSearchQuery("");
+    setAvailableOnly(false);
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-heading text-xl font-bold text-foreground sm:text-2xl">
+            <HeaderIcon className="h-5 w-5 text-primary" aria-hidden="true" />
+            {copy.title}
+          </h2>
+          <Badge variant="outline" className="tabular-nums">
+            {items.length} sample item{items.length === 1 ? "" : "s"}
+          </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
+      </div>
+
+      {/* Interactive Controls: Search + Available-Only Switch */}
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={copy.searchPlaceholder}
+            aria-label={copy.searchPlaceholder}
+            className="h-10 pr-9 pl-9"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear catalog search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center justify-between gap-2.5 sm:justify-end">
+          <Switch
+            id="catalog-available-only"
+            checked={availableOnly}
+            onCheckedChange={setAvailableOnly}
+          />
+          <Label
+            htmlFor="catalog-available-only"
+            className="cursor-pointer text-xs font-medium whitespace-nowrap sm:text-sm"
+          >
+            Available only
+          </Label>
+        </div>
+      </div>
+
+      {/* Category Navigation Pills (Horizontally scrollable on mobile) */}
+      {categories.length > 1 ? (
+        <div
+          role="tablist"
+          aria-label="Catalog categories"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedCategory === "all"}
+            onClick={() => setSelectedCategory("all")}
+            className={cn(
+              "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+              selectedCategory === "all"
+                ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted"
+            )}
+          >
+            All ({items.length})
+          </button>
+
+          {categories.map((category) => {
+            const count = items.filter(
+              (item) => item.categoryId === category.id
+            ).length;
+            const active = selectedCategory === category.id;
+
+            return (
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedCategory(category.id)}
+                className={cn(
+                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                    : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted"
+                )}
+              >
+                {category.name} ({count})
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* Grouped Catalog Items or Empty State */}
+      {groupedByCategory.length > 0 ? (
+        <div className="space-y-8">
+          {groupedByCategory.map(({ category, items: groupItems }) => (
+            <div key={category.id} className="space-y-3.5">
+              <div className="border-b border-border pb-2">
+                <h3 className="font-heading text-base font-bold text-foreground sm:text-lg">
+                  {category.name}
+                </h3>
+                {category.description ? (
+                  <p className="text-xs text-muted-foreground">
+                    {category.description}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                {groupItems.map((item) => {
+                  const isUnavailable = item.availability === "out_of_stock";
+
+                  return (
+                    <Card
+                      key={item.id}
+                      className={cn(
+                        "flex flex-col justify-between transition-colors",
+                        item.isFeatured &&
+                          !isUnavailable &&
+                          "border-accent/40 bg-card",
+                        isUnavailable && "bg-muted/40 opacity-80"
+                      )}
+                    >
+                      <CardContent className="flex h-full flex-col justify-between gap-3 p-4">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {item.dietary ? (
+                                <DietaryIndicator dietary={item.dietary} />
+                              ) : null}
+                              {item.isFeatured ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-status-featured-border bg-status-featured-bg px-2 py-0.5 text-[11px] font-medium text-status-featured">
+                                  <Sparkles
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Featured
+                                </span>
+                              ) : null}
+                              {item.isNew ? (
+                                <ItemAvailabilityBadge state="new" />
+                              ) : null}
+                            </div>
+
+                            <ItemAvailabilityBadge state={item.availability} />
+                          </div>
+
+                          <h4 className="font-heading text-sm font-bold text-foreground sm:text-base">
+                            {item.name}
+                          </h4>
+                          <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                            {item.description}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                          <PriceDisplay
+                            amount={item.price}
+                            originalAmount={item.originalPrice}
+                            unit={item.unit}
+                            size="md"
+                          />
+                          {isUnavailable ? (
+                            <span className="text-[11px] font-medium text-muted-foreground">
+                              Currently unavailable for purchase
+                            </span>
+                          ) : null}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No matching items found"
+          description="Try clearing your catalog search or turning off the available-only filter."
+          action={
+            hasActiveFilter ? (
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                Reset catalog filters
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,187 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Compass, Menu, Search, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { AUTH_ROUTES, PUBLIC_ROUTES } from "@/config/routes";
+import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
+import { PageContainer } from "./page-container";
+import { LogoutButton } from "@/features/auth/components/logout-button";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  active?: boolean;
+}
+
+const DEFAULT_NAV_ITEMS: NavItem[] = [
+  { label: "Home", href: PUBLIC_ROUTES.HOME },
+  { label: "Explore Shops", href: PUBLIC_ROUTES.SHOPS },
+  { label: "Campus Map", href: PUBLIC_ROUTES.MAP },
+  { label: "Campus Live", href: PUBLIC_ROUTES.LIVE },
+  { label: "Services", href: PUBLIC_ROUTES.SERVICES },
+  { label: "Events", href: PUBLIC_ROUTES.EVENTS },
+  { label: "Community", href: PUBLIC_ROUTES.COMMUNITY },
+];
+
+interface SiteHeaderProps {
+  signedIn?: boolean;
+  managementArea?: "admin" | "shopkeeper";
+  navItems?: NavItem[];
+  actions?: React.ReactNode;
+  className?: string;
+}
+
+export function SiteHeader({
+  signedIn = false,
+  managementArea,
+  navItems = DEFAULT_NAV_ITEMS,
+  actions,
+  className,
+}: SiteHeaderProps) {
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const pathname = usePathname();
+
+  const isActive = (item: NavItem) => {
+    if (item.active !== undefined) return item.active;
+    if (item.href === PUBLIC_ROUTES.HOME) return pathname === "/";
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  };
+
+  const defaultActions = (
+    <>
+      <Button asChild variant="ghost" size="sm">
+        <Link href={PUBLIC_ROUTES.SHOPS} aria-label="Search campus shops">
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span>Search</span>
+        </Link>
+      </Button>
+      <Button asChild size="sm">
+        <Link href={signedIn ? "/account" : AUTH_ROUTES.LOGIN}>
+          <User className="h-4 w-4" aria-hidden="true" />
+          <span>{signedIn ? "My account" : "Sign in"}</span>
+        </Link>
+      </Button>
+      {signedIn && <LogoutButton />}
+      {managementArea && <Button asChild variant="outline" size="sm"><Link href={managementArea === "admin" ? "/admin" : "/shopkeeper"}>{managementArea === "admin" ? "Administration" : "Shopkeeper area"}</Link></Button>}
+    </>
+  );
+
+  const renderedActions = actions ?? defaultActions;
+
+  return (
+    <header
+      className={cn(
+        "sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-sm",
+        className
+      )}
+    >
+      <PageContainer className="flex h-16 items-center justify-between gap-4">
+        <div className="flex items-center gap-6 xl:gap-8">
+          <Link
+            href={PUBLIC_ROUTES.HOME}
+            className="flex items-center gap-2.5 rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+              <Compass className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-heading text-sm font-bold tracking-tight sm:text-base">
+                {siteConfig.name}
+              </span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Campus Discovery
+              </span>
+            </span>
+          </Link>
+
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
+            {navItems.map((item) => {
+              const active = isActive(item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150 xl:px-3",
+                    active
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
+            {renderedActions}
+          </div>
+
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="lg:hidden"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex flex-col gap-6">
+              <SheetHeader>
+                <SheetTitle>{siteConfig.name}</SheetTitle>
+                <SheetDescription>
+                  Browse campus shops, services, and updates without signing in.
+                </SheetDescription>
+              </SheetHeader>
+              <nav aria-label="Mobile" className="flex flex-col gap-1">
+                {navItems.map((item) => {
+                  const active = isActive(item);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                        active
+                          ? "bg-secondary text-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+              <div
+                onClick={() => setMobileOpen(false)}
+                className="mt-auto flex flex-col gap-2 border-t border-border pt-4"
+              >
+                {renderedActions}
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </PageContainer>
+    </header>
+  );
+}

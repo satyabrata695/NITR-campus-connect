@@ -1,0 +1,107 @@
+# Step 9 authorization foundation
+
+Step 10's RLS policies and restricted grants are deployed; see [DATABASE_SECURITY.md](DATABASE_SECURITY.md).
+
+## Trust boundary
+
+Supabase Auth `getUser()` establishes identity. The database-controlled
+`public.profiles` row establishes application role and account status.
+`public.shopkeeper_assignments` establishes active, shop-specific authority.
+`user_metadata`, URLs, request bodies and client-side state never grant privilege.
+The SQL `current_authorization()` function derives its subject from `auth.uid()`;
+it accepts no user ID. Its SECURITY DEFINER ownership is necessary because Step 7
+forced RLS and revoked direct client table reads. It returns only own role/status
+and active assignment shop IDs, assignment roles and publication state. It has a
+fixed search path, fully qualified objects, no dynamic SQL and authenticated-only
+EXECUTE. No direct table grant or RLS policy was added. Step 10 must account for
+this function when designing comprehensive policies.
+
+```mermaid
+flowchart LR
+  Request --> Auth[getUser validated identity]
+  Auth --> RPC[current_authorization via auth.uid]
+  RPC --> Profile[Database profile role and status]
+  RPC --> Assignments[Active assignments]
+  Profile --> Decision[Server permission decision]
+  Assignments --> Decision
+```
+
+The role enum is student, contributor, shopkeeper, admin. Public visitor is not a
+stored role. The status enum is active, suspended, disabled; no pending account
+status exists. Missing profiles, invalid/unexpected data and lookup failures fail
+closed. A valid Auth session alone is not authorization. Request-local React cache
+deduplicates reads within a render only; later requests fetch current database state.
+Every future API or Server Action must call a guard independently of layout/nav.
+
+## Permission matrix
+
+| Permission class | Student/contributor | Shopkeeper | Admin |
+| --- | --- | --- | --- |
+| Own account and request access | active only | active only | active only |
+| Assigned shop operations | no | active assignment + nonarchived shop | global admin authority |
+| Any-shop and moderation operations | no | no | active only |
+| Admin access | no | no | active only |
+
+`src/features/authorization/permissions.ts` enumerates permission identifiers.
+These are authorization contracts, not completed business features. Shopkeepers
+with no active assignment have no shop-management access. Pending requests,
+pending/revoked assignments and archived shops do not authorize assigned updates.
+Manager/editor both currently map to the same planned update permissions; future
+operations may narrow editor capabilities. An admin has global shop authority.
+Invalid or unassigned shop IDs fail closed.
+
+```mermaid
+flowchart TD
+  ShopRequest --> Active{Account active?}
+  Active -- no --> Deny
+  Active -- yes --> Admin{Admin?}
+  Admin -- yes --> Allow
+  Admin -- no --> Keeper{Shopkeeper role?}
+  Keeper -- no --> Deny
+  Keeper -- yes --> Assignment{Active assignment for requested shop?}
+  Assignment -- no --> Deny
+  Assignment -- yes --> State{Shop not archived?}
+  State -- yes --> Allow
+  State -- no --> Deny
+```
+
+## Routes and launch gate
+
+`/account` now requires an active profile because the new database function was
+deployed and `AUTHORIZATION_CONTEXT_READY=true` in this local environment.
+`/admin` and `/shopkeeper` have guarded placeholder pages. Anonymous visitors
+redirect to login; authenticated users without permission see `/access-denied`.
+No dashboard or mutation operation is implemented. Future shop-specific routes
+must call `requireShopAccess(shopId)` at the page and operation boundary. Nav
+entries appear only from server-resolved role/assignment data after activation.
+They are UX, not security.
+
+`20261220000300_authorization_context.sql` was approved and applied to the linked
+project. Catalog checks confirmed owner postgres, SECURITY DEFINER, fixed search
+path, authenticated-only EXECUTE, unchanged forced RLS and absent direct profile
+reads for client roles. Remote types were regenerated and the RPC has a generated
+signature. Docker was later available: `authorization_context.sql` and
+`authorization_roles.sql` passed in an offline isolated PostgreSQL 17.12 container
+after all three migrations. The latter invoked the RPC as `authenticated` and
+tested pending/active/revoked assignments, metadata resistance, active admin,
+suspension and direct self-promotion/self-assignment denial. Fixtures rolled back,
+and the temporary container was removed. A live privileged-browser account was
+not created or tested.
+
+## Administrator bootstrap
+
+No admin account is created by this step. After identifying a legitimate existing
+Auth user unambiguously through a trusted administrative process, obtain explicit
+user approval for a targeted profile-role update. Confirm the UUID and profile
+belong to the intended user before changing exactly one row; verify the resulting
+role and retain at least one trusted administrator. Never promote by email domain
+or client metadata. Use MFA and a documented break-glass process in production.
+No general role-update endpoint is exposed. Administrator demotion/status changes
+must be separately authorized and avoid removing the last admin accidentally.
+
+Shopkeeper onboarding later progresses from registered user to pending request,
+trusted approval, active assignment and, where appropriate, trusted role update.
+A request itself never grants management access. Revocation or suspension is
+effective on the next independent server authorization read; no browser permission
+cache or custom JWT role claim is used. Step 10 must enforce the same boundaries
+at the database mutation level before real management features launch.
