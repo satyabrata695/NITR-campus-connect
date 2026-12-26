@@ -4,8 +4,12 @@ import {
   ChevronRight,
   ExternalLink,
   MapPin,
+  Pencil,
+  Plus,
   Search,
+  Star,
   Store,
+  Users,
 } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/layout/state-blocks";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { requirePermission } from "@/features/authorization/server";
 import { getAdminShopsDirectory } from "@/features/admin/lib/dashboard-server";
+import { ShopLifecycleControls } from "@/features/admin/components/shop-lifecycle-controls";
 import {
   formatShopTypeLabel,
   getShopPublicationMeta,
@@ -40,12 +45,15 @@ function formatDate(iso: string): string {
 
 function buildShopsHref(params: {
   q?: string;
+  category?: string;
   publication?: string;
   verification?: string;
   page?: number;
 }) {
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
+  if (params.category && params.category !== "all")
+    sp.set("category", params.category);
   if (params.publication && params.publication !== "all")
     sp.set("publication", params.publication);
   if (params.verification && params.verification !== "all")
@@ -60,6 +68,7 @@ export default async function AdminShopsPage({
 }: {
   searchParams: Promise<{
     q?: string;
+    category?: string;
     publication?: string;
     verification?: string;
     page?: string;
@@ -68,88 +77,136 @@ export default async function AdminShopsPage({
   await requirePermission("admin:access");
   const params = await searchParams;
   const q = (params.q ?? "").trim();
+  const category = params.category ?? "all";
   const publication = params.publication ?? "all";
   const verification = params.verification ?? "all";
 
   const result = await getAdminShopsDirectory({
     q,
+    category: category !== "all" ? category : undefined,
     publication,
     verification,
     page: params.page,
   });
 
+  const hasFilters =
+    Boolean(q) ||
+    category !== "all" ||
+    publication !== "all" ||
+    verification !== "all";
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Campus management
-        </p>
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Campus shops
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Administrative inspection directory including both public listings and
-          private drafts. Complete shop creation, editing, and publishing
-          controls launch in Step 20.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Campus management
+          </p>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Campus shops
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Create, edit, verify, publish, unpublish, archive, and restore
+            campus shops. Only verified and published shops appear publicly.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link href="/admin/shops/new">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add new shop</span>
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/admin/shopkeepers">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span>Shopkeepers</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
-      <form
-        action="/admin/shops"
-        method="GET"
-        className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]"
-      >
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Search by shop name or slug…"
-            className="pl-9"
-          />
-        </div>
+      <Card>
+        <CardContent className="p-4">
+          <form
+            method="GET"
+            action="/admin/shops"
+            className="grid gap-3 md:grid-cols-12"
+          >
+            <div className="relative md:col-span-4">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Search by shop name or slug..."
+                className="pl-9"
+                aria-label="Search campus shops"
+              />
+            </div>
 
-        <select
-          name="publication"
-          aria-label="Filter by publication state"
-          defaultValue={publication}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        >
-          <option value="all">All visibility</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft (private)</option>
-          <option value="archived">Archived</option>
-        </select>
+            <select
+              name="category"
+              defaultValue={category}
+              aria-label="Filter by category"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring md:col-span-3"
+            >
+              <option value="all">All categories</option>
+              {result.status === "ok" &&
+                result.categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+            </select>
 
-        <select
-          name="verification"
-          aria-label="Filter by verification state"
-          defaultValue={verification}
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        >
-          <option value="all">All verification</option>
-          <option value="verified">Verified</option>
-          <option value="unverified">Unverified</option>
-          <option value="pending">Pending</option>
-          <option value="rejected">Rejected</option>
-        </select>
+            <select
+              name="publication"
+              defaultValue={publication}
+              aria-label="Filter by publication status"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring md:col-span-2"
+            >
+              <option value="all">All visibility</option>
+              <option value="published">Published</option>
+              <option value="draft">Draft (private)</option>
+              <option value="archived">Archived</option>
+            </select>
 
-        <div className="flex items-center gap-2">
-          <Button type="submit" size="sm">
-            Apply
-          </Button>
-          {(q || publication !== "all" || verification !== "all") && (
-            <Button asChild type="button" size="sm" variant="ghost">
-              <Link href="/admin/shops">Reset</Link>
-            </Button>
+            <select
+              name="verification"
+              defaultValue={verification}
+              aria-label="Filter by verification status"
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring md:col-span-2"
+            >
+              <option value="all">All verification</option>
+              <option value="verified">Verified</option>
+              <option value="unverified">Unverified</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+
+            <div className="flex items-center gap-2 md:col-span-1">
+              <Button type="submit" size="sm" className="w-full">
+                Apply
+              </Button>
+            </div>
+          </form>
+          {hasFilters && (
+            <div className="mt-2.5 flex justify-end">
+              <Link
+                href="/admin/shops"
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Reset all filters
+              </Link>
+            </div>
           )}
-        </div>
-      </form>
+        </CardContent>
+      </Card>
 
       {result.status !== "ok" ? (
         <ErrorState
@@ -159,111 +216,157 @@ export default async function AdminShopsPage({
               ? result.errorMessage
               : "Administrator authorization required."
           }
+          action={
+            <Button asChild size="sm">
+              <Link href="/admin/shops">Try again</Link>
+            </Button>
+          }
         />
       ) : result.shops.length === 0 ? (
         <EmptyState
           icon={<Store className="h-5 w-5" aria-hidden="true" />}
-          title="No shops found"
+          title={hasFilters ? "No matching shops" : "No campus shops yet"}
           description={
-            q || publication !== "all" || verification !== "all"
-              ? "Try adjusting your search or filter criteria."
-              : "No campus shop records exist yet. Draft shops can be created when approving proposed-shop applications or once Step 20 launches."
+            hasFilters
+              ? "Try clearing your search or adjusting the category, publication, or verification filters."
+              : "Add your first campus shop listing to begin building the NIT Rourkela directory."
+          }
+          action={
+            hasFilters ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/admin/shops">Reset filters</Link>
+              </Button>
+            ) : (
+              <Button asChild size="sm">
+                <Link href="/admin/shops/new">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Add new shop</span>
+                </Link>
+              </Button>
+            )
           }
         />
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
-            Showing{" "}
-            <span className="font-mono font-medium text-foreground">
-              {result.pagination.from + 1}–
-              {Math.min(
-                result.pagination.to + 1,
-                result.pagination.totalCount
-              )}
-            </span>{" "}
-            of{" "}
-            <span className="font-mono font-medium text-foreground">
-              {result.pagination.totalCount}
-            </span>{" "}
-            shops
-          </p>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Showing{" "}
+              <strong className="font-mono text-foreground">
+                {result.pagination.from + 1}–
+                {Math.min(
+                  result.pagination.from + result.shops.length,
+                  result.pagination.totalCount
+                )}
+              </strong>{" "}
+              of{" "}
+              <strong className="font-mono text-foreground">
+                {result.pagination.totalCount}
+              </strong>{" "}
+              {result.pagination.totalCount === 1 ? "shop" : "shops"}
+            </span>
+          </div>
 
-          {/* Desktop table */}
+          {/* Desktop management table */}
           <Card className="hidden overflow-hidden lg:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-secondary/45 text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="border-b border-border bg-secondary/40 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 font-medium">Shop</th>
-                    <th className="px-4 py-3 font-medium">Type &amp; Location</th>
+                    <th className="px-4 py-3 font-medium">
+                      Categories &amp; Location
+                    </th>
                     <th className="px-4 py-3 font-medium">Visibility</th>
-                    <th className="px-4 py-3 font-medium">Assigned Shopkeepers</th>
-                    <th className="px-4 py-3 font-medium">Updated</th>
+                    <th className="px-4 py-3 font-medium">Shopkeepers</th>
+                    <th className="px-4 py-3 font-medium text-right">
+                      Manage &amp; Lifecycle
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {result.shops.map((shop) => {
-                    const pub = getShopPublicationMeta(
-                      shop.publicationStatus,
-                      shop.verificationStatus
+                  {result.shops.map((s) => {
+                    const pubMeta = getShopPublicationMeta(
+                      s.publicationStatus,
+                      s.verificationStatus
                     );
                     return (
-                      <tr key={shop.id} className="hover:bg-secondary/20">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="font-heading font-semibold text-foreground">
-                              {shop.name}
-                            </span>
-                            {pub.isPubliclyDiscoverable && (
+                      <tr key={s.id} className="hover:bg-secondary/20">
+                        <td className="px-4 py-3 align-top">
+                          <div className="flex items-center gap-1.5 font-medium text-foreground">
+                            <Link
+                              href={`/admin/shops/${s.id}/edit`}
+                              className="hover:text-primary hover:underline"
+                            >
+                              {s.name}
+                            </Link>
+                            {s.isFeatured && (
+                              <Star
+                                className="h-3.5 w-3.5 shrink-0 fill-accent text-accent"
+                                aria-label="Featured shop"
+                              />
+                            )}
+                            {pubMeta.isPubliclyDiscoverable && (
                               <Link
-                                href={PUBLIC_ROUTES.SHOP_DETAIL(shop.slug)}
-                                aria-label={`View public page for ${shop.name}`}
-                                className="text-primary hover:underline"
+                                href={PUBLIC_ROUTES.SHOP_DETAIL(s.slug)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-muted-foreground hover:text-primary"
+                                aria-label={`Preview public page for ${s.name}`}
                               >
-                                <ExternalLink
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
+                                <ExternalLink className="h-3.5 w-3.5" />
                               </Link>
                             )}
                           </div>
-                          <p className="font-mono text-[11px] text-muted-foreground">
-                            /{shop.slug}
+                          <p className="font-mono text-xs text-muted-foreground">
+                            /{s.slug}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            Updated {formatDate(s.updatedAt)}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-xs">
+
+                        <td className="px-4 py-3 align-top text-xs">
                           <p className="font-medium text-foreground">
-                            {formatShopTypeLabel(shop.shopType)}
-                            {shop.categoryNames.length > 0
-                              ? ` · ${shop.categoryNames.join(", ")}`
-                              : ""}
+                            {formatShopTypeLabel(s.shopType)}
                           </p>
-                          <p className="mt-0.5 text-muted-foreground">
-                            {shop.locationLabel || "Location not set"}
-                          </p>
+                          {s.categoryNames.length > 0 && (
+                            <p className="mt-0.5 text-muted-foreground">
+                              {s.categoryNames.join(" · ")}
+                            </p>
+                          )}
+                          {s.locationLabel && (
+                            <p className="mt-0.5 text-muted-foreground">
+                              {s.locationLabel}
+                            </p>
+                          )}
                         </td>
-                        <td className="px-4 py-3">
+
+                        <td className="px-4 py-3 align-top">
                           <div className="flex flex-wrap gap-1.5">
-                            <Badge variant={pub.publicationVariant}>
-                              {pub.publicationLabel}
+                            <Badge variant={pubMeta.publicationVariant}>
+                              {pubMeta.publicationLabel}
                             </Badge>
-                            <Badge variant={pub.verificationVariant}>
-                              {pub.verificationLabel}
+                            <Badge variant={pubMeta.verificationVariant}>
+                              {pubMeta.verificationLabel}
                             </Badge>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs">
-                          {shop.assignedShopkeepers.length === 0 ? (
-                            <span className="text-muted-foreground">
+
+                        <td className="px-4 py-3 align-top text-xs">
+                          {s.assignedShopkeepers.length === 0 ? (
+                            <Link
+                              href="/admin/shopkeepers"
+                              className="text-muted-foreground hover:text-primary hover:underline"
+                            >
                               Unassigned
-                            </span>
+                            </Link>
                           ) : (
-                            <div className="flex flex-wrap gap-1.5">
-                              {shop.assignedShopkeepers.map((k) => (
+                            <div className="flex flex-wrap gap-1">
+                              {s.assignedShopkeepers.map((k) => (
                                 <Link
                                   key={k.userId}
                                   href={`/admin/shopkeepers/${k.userId}/assignments`}
-                                  className="rounded-full border border-border bg-secondary/40 px-2.5 py-0.5 font-medium text-foreground hover:border-primary/40"
+                                  className="rounded-full border border-border bg-secondary/40 px-2 py-0.5 text-foreground hover:border-primary/40 hover:text-primary"
                                 >
                                   {k.name}
                                 </Link>
@@ -271,8 +374,31 @@ export default async function AdminShopsPage({
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                          {formatDate(shop.updatedAt)}
+
+                        <td className="px-4 py-3 align-top">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2.5 text-xs"
+                            >
+                              <Link href={`/admin/shops/${s.id}/edit`}>
+                                <Pencil
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Edit</span>
+                              </Link>
+                            </Button>
+                            <ShopLifecycleControls
+                              shopId={s.id}
+                              shopName={s.name}
+                              publicationStatus={s.publicationStatus}
+                              verificationStatus={s.verificationStatus}
+                              compact
+                            />
+                          </div>
                         </td>
                       </tr>
                     );
@@ -282,47 +408,113 @@ export default async function AdminShopsPage({
             </div>
           </Card>
 
-          {/* Mobile / tablet cards */}
+          {/* Mobile & tablet cards */}
           <div className="space-y-3 lg:hidden">
-            {result.shops.map((shop) => {
-              const pub = getShopPublicationMeta(
-                shop.publicationStatus,
-                shop.verificationStatus
+            {result.shops.map((s) => {
+              const pubMeta = getShopPublicationMeta(
+                s.publicationStatus,
+                s.verificationStatus
               );
               return (
-                <Card key={shop.id}>
+                <Card key={s.id}>
                   <CardContent className="space-y-3 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="font-heading text-base font-semibold text-foreground">
-                          {shop.name}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/admin/shops/${s.id}/edit`}
+                            className="font-heading text-base font-semibold text-foreground hover:text-primary hover:underline"
+                          >
+                            {s.name}
+                          </Link>
+                          {s.isFeatured && (
+                            <Star
+                              className="h-3.5 w-3.5 fill-accent text-accent"
+                              aria-label="Featured"
+                            />
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
-                          {formatShopTypeLabel(shop.shopType)}
+                          {formatShopTypeLabel(s.shopType)} ·{" "}
+                          <span className="font-mono">/{s.slug}</span>
                         </p>
                       </div>
-                      <div className="flex flex-wrap gap-1">
-                        <Badge variant={pub.publicationVariant}>
-                          {pub.publicationLabel}
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant={pubMeta.publicationVariant}>
+                          {pubMeta.publicationLabel}
                         </Badge>
-                        <Badge variant={pub.verificationVariant}>
-                          {pub.verificationLabel}
+                        <Badge variant={pubMeta.verificationVariant}>
+                          {pubMeta.verificationLabel}
                         </Badge>
                       </div>
                     </div>
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{shop.locationLabel || "Location not set"}</span>
-                    </p>
+
+                    {s.categoryNames.length > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        {s.categoryNames.join(" · ")}
+                      </p>
+                    )}
+
+                    {s.locationLabel && (
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <MapPin
+                          className="h-3.5 w-3.5 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        <span>{s.locationLabel}</span>
+                      </p>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
                       <span className="text-muted-foreground">
-                        {shop.assignedShopkeepers.length > 0
-                          ? `Assigned: ${shop.assignedShopkeepers.map((k) => k.name).join(", ")}`
+                        {s.assignedShopkeepers.length > 0
+                          ? `Assigned: ${s.assignedShopkeepers.map((k) => k.name).join(", ")}`
                           : "Unassigned"}
                       </span>
                       <span className="font-mono text-muted-foreground">
-                        {formatDate(shop.updatedAt)}
+                        {formatDate(s.updatedAt)}
                       </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs"
+                      >
+                        <Link href={`/admin/shops/${s.id}/edit`}>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Edit &amp; Photos</span>
+                        </Link>
+                      </Button>
+                      {pubMeta.isPubliclyDiscoverable && (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2.5 text-xs"
+                        >
+                          <Link
+                            href={PUBLIC_ROUTES.SHOP_DETAIL(s.slug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>Preview</span>
+                          </Link>
+                        </Button>
+                      )}
+                      <ShopLifecycleControls
+                        shopId={s.id}
+                        shopName={s.name}
+                        publicationStatus={s.publicationStatus}
+                        verificationStatus={s.verificationStatus}
+                        compact
+                      />
                     </div>
                   </CardContent>
                 </Card>
@@ -332,62 +524,62 @@ export default async function AdminShopsPage({
 
           {/* Pagination */}
           {result.pagination.totalPages > 1 && (
-            <nav
-              aria-label="Shops pagination"
-              className="flex items-center justify-between gap-3 pt-2"
-            >
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                disabled={!result.pagination.hasPrev}
-              >
-                <Link
-                  href={buildShopsHref({
-                    q,
-                    publication,
-                    verification,
-                    page: result.pagination.page - 1,
-                  })}
-                  aria-disabled={!result.pagination.hasPrev}
-                  className={
-                    !result.pagination.hasPrev
-                      ? "pointer-events-none opacity-50"
-                      : undefined
-                  }
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Previous</span>
-                </Link>
-              </Button>
-              <span className="font-mono text-xs text-muted-foreground">
-                Page {result.pagination.page} of {result.pagination.totalPages}
-              </span>
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                disabled={!result.pagination.hasNext}
-              >
-                <Link
-                  href={buildShopsHref({
-                    q,
-                    publication,
-                    verification,
-                    page: result.pagination.page + 1,
-                  })}
-                  aria-disabled={!result.pagination.hasNext}
-                  className={
-                    !result.pagination.hasNext
-                      ? "pointer-events-none opacity-50"
-                      : undefined
-                  }
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            </nav>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <p className="text-xs text-muted-foreground">
+                Page{" "}
+                <strong className="font-mono text-foreground">
+                  {result.pagination.page}
+                </strong>{" "}
+                of{" "}
+                <strong className="font-mono text-foreground">
+                  {result.pagination.totalPages}
+                </strong>
+              </p>
+              <div className="flex items-center gap-2">
+                {result.pagination.hasPrev ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      href={buildShopsHref({
+                        q,
+                        category,
+                        publication,
+                        verification,
+                        page: result.pagination.page - 1,
+                      })}
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      <span>Previous</span>
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" disabled>
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>Previous</span>
+                  </Button>
+                )}
+                {result.pagination.hasNext ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link
+                      href={buildShopsHref({
+                        q,
+                        category,
+                        publication,
+                        verification,
+                        page: result.pagination.page + 1,
+                      })}
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="outline" disabled>
+                    <span>Next</span>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            </div>
           )}
         </>
       )}

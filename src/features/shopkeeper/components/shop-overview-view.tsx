@@ -278,12 +278,20 @@ export function ShopOverviewView({
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 font-heading text-lg">
-              <Info className="h-5 w-5 text-primary" aria-hidden="true" />
-              <span>Shop information summary</span>
-            </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 font-heading text-lg">
+                <Info className="h-5 w-5 text-primary" aria-hidden="true" />
+                <span>Shop information summary</span>
+              </CardTitle>
+              <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                <Link href={`/shopkeeper/shops/${shop.shopId}/info`}>
+                  Edit info
+                </Link>
+              </Button>
+            </div>
             <CardDescription className="text-xs">
-              Read-only summary. Full profile editing will launch in Step 20.
+              Edit permitted business details, categories, location, and public
+              contact information.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">

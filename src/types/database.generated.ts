@@ -97,6 +97,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"shop_admin_events": {
+                  Row: {
+                    "actor_id": string,"created_at": string,"event_type": string,"id": string,"metadata": NonNullable<Json>,"new_publication_status": Database["public"]['Enums']["publication_status"] | null,"new_verification_status": Database["public"]['Enums']["verification_status"] | null,"note": string | null,"previous_publication_status": Database["public"]['Enums']["publication_status"] | null,"previous_verification_status": Database["public"]['Enums']["verification_status"] | null,"shop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"created_at"?: string,"event_type": string,"id"?: string,"metadata"?: NonNullable<Json>,"new_publication_status"?: Database["public"]['Enums']["publication_status"] | null,"new_verification_status"?: Database["public"]['Enums']["verification_status"] | null,"note"?: string | null,"previous_publication_status"?: Database["public"]['Enums']["publication_status"] | null,"previous_verification_status"?: Database["public"]['Enums']["verification_status"] | null,"shop_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"created_at"?: string,"event_type"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"new_publication_status"?: Database["public"]['Enums']["publication_status"] | null,"new_verification_status"?: Database["public"]['Enums']["verification_status"] | null,"note"?: string | null,"previous_publication_status"?: Database["public"]['Enums']["publication_status"] | null,"previous_verification_status"?: Database["public"]['Enums']["verification_status"] | null,"shop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_admin_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_admin_events_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shop_announcements": {
                   Row: {
                     "announcement_type": Database["public"]['Enums']["announcement_type"],"content": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"publication_status": Database["public"]['Enums']["publication_status"],"shop_id": string,"starts_at": string,"title": string,"updated_at": string
@@ -397,14 +423,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "campus_zone_id": string | null,"catalog_mode": Database["public"]['Enums']["catalog_mode"],"contact_email": string | null,"contact_note": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"id": string,"is_featured": boolean,"latitude": number | null,"location_description": string | null,"longitude": number | null,"name": string,"price_range": Database["public"]['Enums']["price_range"] | null,"publication_status": Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description": string | null,"slug": string,"updated_at": string,"verification_status": Database["public"]['Enums']["verification_status"]
+                    "campus_zone_id": string | null,"catalog_mode": Database["public"]['Enums']["catalog_mode"],"contact_email": string | null,"contact_note": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"id": string,"is_featured": boolean,"latitude": number | null,"location_description": string | null,"longitude": number | null,"name": string,"nearby_landmark": string | null,"price_range": Database["public"]['Enums']["price_range"] | null,"publication_status": Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description": string | null,"slug": string,"updated_at": string,"verification_status": Database["public"]['Enums']["verification_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name": string,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug": string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
+                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name": string,"nearby_landmark"?: string | null,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug": string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
                   }
                   Update: {
-                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name"?: string,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type"?: Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug"?: string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
+                    "campus_zone_id"?: string | null,"catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"contact_email"?: string | null,"contact_note"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"latitude"?: number | null,"location_description"?: string | null,"longitude"?: number | null,"name"?: string,"nearby_landmark"?: string | null,"price_range"?: Database["public"]['Enums']["price_range"] | null,"publication_status"?: Database["public"]['Enums']["publication_status"],"shop_type"?: Database["public"]['Enums']["shop_type"],"short_description"?: string | null,"slug"?: string,"updated_at"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"]
                   }
                   Relationships: [
                     {
@@ -427,6 +453,9 @@ isOneToOne: false
 "admin_assign_shopkeeper":
 { Args: { "assigned_role"?: Database["public"]['Enums']["assignment_role"],"source_invitation"?: string,"target_shop": string,"target_user": string,"verification_confirmed"?: boolean,"verification_note"?: string }; Returns: Json
                            },
+"admin_create_shop":
+{ Args: { "p_audit_note"?: string,"p_campus_zone_id"?: string,"p_catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"p_category_ids"?: (string)[],"p_contact_email"?: string,"p_contact_note"?: string,"p_contact_phone"?: string,"p_description"?: string,"p_initial_publication"?: Database["public"]['Enums']["publication_status"],"p_initial_verification"?: Database["public"]['Enums']["verification_status"],"p_is_featured"?: boolean,"p_location_description"?: string,"p_name": string,"p_nearby_landmark"?: string,"p_price_range"?: Database["public"]['Enums']["price_range"],"p_shop_type": Database["public"]['Enums']["shop_type"],"p_short_description"?: string,"p_slug"?: string }; Returns: Json
+                           },
 "admin_get_user_auth_summary":
 { Args: { "target_user": string }; Returns: Json
                            },
@@ -447,6 +476,12 @@ isOneToOne: false
                            },
 "admin_set_shop_state":
 { Args: { "new_publication": Database["public"]['Enums']["publication_status"],"new_verification": Database["public"]['Enums']["verification_status"],"target": string }; Returns: boolean
+                           },
+"admin_transition_shop_lifecycle":
+{ Args: { "action_note"?: string,"lifecycle_action": string,"target_shop": string }; Returns: Json
+                           },
+"admin_update_shop":
+{ Args: { "p_audit_note"?: string,"p_campus_zone_id"?: string,"p_catalog_mode": Database["public"]['Enums']["catalog_mode"],"p_category_ids"?: (string)[],"p_contact_email"?: string,"p_contact_note"?: string,"p_contact_phone"?: string,"p_description"?: string,"p_is_featured"?: boolean,"p_location_description"?: string,"p_name": string,"p_nearby_landmark"?: string,"p_price_range"?: Database["public"]['Enums']["price_range"],"p_shop_id": string,"p_shop_type": Database["public"]['Enums']["shop_type"],"p_short_description"?: string,"p_slug": string }; Returns: Json
                            },
 "current_authorization":
 { Args: Record<PropertyKey, never>; Returns: Json

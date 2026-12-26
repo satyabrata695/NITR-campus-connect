@@ -123,3 +123,14 @@ at the database mutation level before real management features launch.
 > no general role-change, account-suspension, deletion, or password-modification
 > endpoints are exposed, and revoked legacy Step 10 approval/assignment write
 > paths remain closed. See [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md).
+>
+> **Step 20 Update**: Migration `20261220000800_shop_management_and_audit.sql`
+> closes un-audited shop write paths by revoking legacy `admin_set_shop_state`
+> and direct `INSERT` on `public.shops`, routing all admin shop creation, edits,
+> and lifecycle transitions (`verify`, `unverify`, `publish`, `unpublish`,
+> `archive`, `restore`) through `SECURITY DEFINER` RPCs guarded by
+> `campus_private.is_admin()` with append-only logging to `public.shop_admin_events`.
+> Direct `UPDATE` grants on `public.shops` are narrowed strictly to
+> shopkeeper-permitted business fields (excluding `slug`, `shop_type`,
+> `catalog_mode`, `publication_status`, `verification_status`, and `is_featured`).
+> See [STEP_20_REPORT.md](STEP_20_REPORT.md).

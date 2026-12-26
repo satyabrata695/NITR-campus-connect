@@ -56,6 +56,7 @@ type ShopDetailRow = ShopSummaryRow &
   Pick<
     Tables<"shops">,
     | "description"
+    | "nearby_landmark"
     | "contact_phone"
     | "contact_email"
     | "contact_note"
@@ -168,7 +169,7 @@ type ShopCategoryLinkRow = Pick<
 const SHOP_SUMMARY_COLUMNS =
   "id, slug, name, shop_type, catalog_mode, campus_zone_id, short_description, location_description, price_range, is_featured, created_at, updated_at";
 
-const SHOP_DETAIL_COLUMNS = `${SHOP_SUMMARY_COLUMNS}, description, contact_phone, contact_email, contact_note, latitude, longitude`;
+const SHOP_DETAIL_COLUMNS = `${SHOP_SUMMARY_COLUMNS}, description, nearby_landmark, contact_phone, contact_email, contact_note, latitude, longitude`;
 
 function deriveMediaKind(
   storagePath: string,
@@ -1281,6 +1282,7 @@ async function fetchPublicShopBySlug(
             }
           : null,
         locationDescription: shop.location_description,
+        nearbyLandmark: shop.nearby_landmark,
         contactPhone: shop.contact_phone,
         contactEmail: shop.contact_email,
         contactNote: shop.contact_note,

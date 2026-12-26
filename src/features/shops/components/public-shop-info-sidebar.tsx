@@ -141,8 +141,16 @@ export function PublicShopInfoSidebar({ shop }: { shop: PublicShopDetail }) {
         </CardHeader>
         <CardContent className="space-y-4">
           <LocationBlock
-            landmark={shop.zone?.name ?? "Campus location pending"}
-            note={shop.locationDescription ?? undefined}
+            landmark={
+              shop.nearbyLandmark ??
+              shop.zone?.name ??
+              "Campus location pending"
+            }
+            note={
+              [shop.zone?.name && shop.nearbyLandmark ? shop.zone.name : null, shop.locationDescription]
+                .filter(Boolean)
+                .join(" · ") || undefined
+            }
           />
 
           <div

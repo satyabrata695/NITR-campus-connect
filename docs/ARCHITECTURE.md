@@ -509,3 +509,25 @@ without any new database migration or npm dependency:
 - Shared light/dark `ThemeToggle` (`src/components/layout/theme-toggle.tsx`)
   is integrated into both `AdminDashboardShell` and `ShopkeeperDashboardShell`.
   See [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md) and [STEP_18_REPORT.md](STEP_18_REPORT.md).
+
+## 22. Step 20 shop creation and lifecycle management
+
+Complete administrator and shopkeeper shop-management workflows were added
+alongside migration `supabase/migrations/20261220000800_shop_management_and_audit.sql`
+(verified locally; pending explicit user approval before production application):
+
+- **Admin shop routes**: `/admin/shops` (full management table/cards with search,
+  category/visibility/verification filters, pagination, and confirmation-guarded
+  lifecycle controls), `/admin/shops/new` (draft+unverified by default, automatic
+  collision-safe slugging, optional Step 11 cover/gallery upload), `/admin/shops/[shopId]/edit`
+  (unsaved-changes guard, embedded `ShopGalleryManager`, lifecycle controls, assigned
+  shopkeepers, and shop audit log), and `/admin/activity?scope=shops` (`public.shop_admin_events`).
+- **Shopkeeper shop-info route**: `/shopkeeper/shops/[shopId]/info` (promoted from
+  `Soon` to active workspace navigation), strictly bounded to permitted business
+  fields by both Zod schema (`shopkeeperUpdateShopInfoSchema`) and PostgreSQL
+  column-level grants.
+- **Audited database RPCs & bypass closure**: Revoked legacy Step 10
+  `admin_set_shop_state` and direct `shops` `INSERT`; routed all admin creation,
+  updates, and lifecycle transitions (`verify`, `unverify`, `publish`, `unpublish`,
+  `archive`, `restore`) through transactional `SECURITY DEFINER` RPCs logging to
+  `public.shop_admin_events`. See [STEP_20_REPORT.md](STEP_20_REPORT.md).

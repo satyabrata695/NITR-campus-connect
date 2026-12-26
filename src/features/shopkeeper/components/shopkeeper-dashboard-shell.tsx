@@ -55,7 +55,6 @@ interface ShopkeeperDashboardShellProps {
 }
 
 const UPCOMING_NAV_MODULES = [
-  { label: "Shop Information", icon: Info, step: "Step 20" },
   { label: "Menu & Products", icon: UtensilsCrossed, step: "Step 21" },
   { label: "Prices", icon: Tag, step: "Step 22" },
   { label: "Opening Hours", icon: Clock, step: "Step 23" },
@@ -83,13 +82,18 @@ export function ShopkeeperDashboardShell({
   const isOnMediaRoute = Boolean(
     matchedShopId && pathname.endsWith("/media")
   );
+  const isOnInfoRoute = Boolean(
+    matchedShopId && pathname.endsWith("/info")
+  );
 
   function handleSwitchShop(nextShopId: string) {
     if (!nextShopId || !shops.some((s) => s.shopId === nextShopId)) return;
     setMobileOpen(false);
     const target = isOnMediaRoute
       ? `/shopkeeper/shops/${nextShopId}/media`
-      : `/shopkeeper/shops/${nextShopId}`;
+      : isOnInfoRoute
+        ? `/shopkeeper/shops/${nextShopId}/info`
+        : `/shopkeeper/shops/${nextShopId}`;
     router.push(target);
   }
 
@@ -109,6 +113,12 @@ export function ShopkeeperDashboardShell({
           icon: Store,
           badge: String(shops.length),
           active: pathname === "/shopkeeper/shops",
+        },
+        {
+          label: "Shop Information",
+          href: `/shopkeeper/shops/${activeShop.shopId}/info`,
+          icon: Info,
+          active: pathname === `/shopkeeper/shops/${activeShop.shopId}/info`,
         },
         {
           label: "Photos & Gallery",

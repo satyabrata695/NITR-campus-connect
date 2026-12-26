@@ -300,3 +300,11 @@ Simultaneous-session exclusion behavior and deployed API permission integration
 have not been independently exercised. Storage existence, phone/email
 validation, assignment authority and request transitions require their later
 workflows. Application HTTP checks are not interactive browser or visual testing.
+
+## Step 20 schema additions (`20261220000800_shop_management_and_audit.sql`)
+
+- **`public.shops.nearby_landmark`**: Nullable `text` (`<= 160` trimmed characters) for campus landmarks alongside `location_description`.
+- **`public.shop_admin_events`**: Private append-only administrative shop audit log (`RLS` + `FORCE RLS`, admin-only `SELECT`, zero direct client writes) recording `shop_created`, `shop_updated`, `shop_verified`, `shop_unverified`, `shop_published`, `shop_unpublished`, `shop_archived`, and `shop_restored`.
+- **Canonical categories**: Seeds 8 active `public.shop_categories` taxonomy records (`ON CONFLICT (slug) DO NOTHING`) with zero fictional shops.
+- **Audited RPCs & bypass closure**: Revokes legacy `admin_set_shop_state` and direct `INSERT` on `public.shops`; narrows direct `UPDATE` grants on `public.shops` strictly to shopkeeper-permitted business fields; introduces `campus_private.resolve_unique_shop_slug`, `admin_create_shop`, `admin_update_shop`, and `admin_transition_shop_lifecycle`.
+- **Controlled permanent deletion**: Unrestricted permanent deletion is intentionally excluded from the application UI to preserve assignments, menus, media, and audit trails; archiving + safe restore-to-draft is the standard operational lifecycle. See [STEP_20_REPORT.md](STEP_20_REPORT.md).

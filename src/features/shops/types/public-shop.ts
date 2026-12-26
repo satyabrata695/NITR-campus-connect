@@ -168,6 +168,7 @@ export interface PublicCatalogItem {
 
 export interface PublicShopDetail extends PublicShopSummary {
   description: string | null;
+  nearbyLandmark: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
   contactNote: string | null;

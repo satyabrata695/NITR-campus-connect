@@ -495,16 +495,18 @@ export interface AdminShopDirectoryItem {
   shopType: Enums<"shop_type">;
   publicationStatus: Enums<"publication_status">;
   verificationStatus: Enums<"verification_status">;
+  isFeatured: boolean;
   categoryNames: string[];
   locationLabel: string | null;
   assignedShopkeepers: Array<{ userId: string; name: string; role: Enums<"assignment_role"> }>;
   updatedAt: string;
 }
 
-/** Server-side filtered and paginated read-only administrative shop directory (includes drafts). */
+/** Server-side filtered and paginated administrative shop management directory (includes drafts & archived). */
 export const getAdminShopsDirectory = cache(
   async (params: {
     q?: string;
+    category?: string;
     publication?: string;
     verification?: string;
     page?: string;
@@ -514,6 +516,7 @@ export const getAdminShopsDirectory = cache(
     | {
         status: "ok";
         shops: AdminShopDirectoryItem[];
+        categories: Array<{ id: string; name: string; slug: string }>;
         pagination: PaginationMeta;
       }
     | { status: "error"; errorMessage: string }
@@ -524,6 +527,13 @@ export const getAdminShopsDirectory = cache(
     const pageSize = params.pageSize ?? 20;
     const requestedPage = parsePositivePage(params.page);
     const search = sanitizeSearchQuery(params.q);
+    const categoryFilter =
+      params.category &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        params.category
+      )
+        ? params.category
+        : null;
     const pubFilter =
       params.publication &&
       ["draft", "published", "archived"].includes(params.publication)
@@ -540,6 +550,44 @@ export const getAdminShopsDirectory = cache(
     try {
       const client = await createSupabaseServerClient();
 
+      const catsRes = await client
+        .from("shop_categories")
+        .select("id, name, slug")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+      const categories = (catsRes.data ?? []) as Array<{
+        id: string;
+        name: string;
+        slug: string;
+      }>;
+
+      // Resolve matching shop IDs when filtering by category.
+      let categoryShopIds: string[] | null = null;
+      if (categoryFilter) {
+        const { data: catLinks, error: catLinkErr } = await client
+          .from("shop_category_assignments")
+          .select("shop_id")
+          .eq("category_id", categoryFilter);
+        if (catLinkErr) {
+          return {
+            status: "error",
+            errorMessage: "We could not filter shops by category right now.",
+          };
+        }
+        categoryShopIds = ((catLinks ?? []) as Array<{ shop_id: string }>).map(
+          (r) => r.shop_id
+        );
+        if (categoryShopIds.length === 0) {
+          return {
+            status: "ok",
+            shops: [],
+            categories,
+            pagination: computePagination(0, 1, pageSize),
+          };
+        }
+      }
+
       let countQuery = client
         .from("shops")
         .select("id", { count: "exact", head: true });
@@ -548,6 +596,7 @@ export const getAdminShopsDirectory = cache(
           `name.ilike.%${search}%,slug.ilike.%${search}%`
         );
       }
+      if (categoryShopIds) countQuery = countQuery.in("id", categoryShopIds);
       if (pubFilter) countQuery = countQuery.eq("publication_status", pubFilter);
       if (verFilter)
         countQuery = countQuery.eq("verification_status", verFilter);
@@ -562,13 +611,13 @@ export const getAdminShopsDirectory = cache(
 
       const pagination = computePagination(count ?? 0, requestedPage, pageSize);
       if (pagination.totalCount === 0) {
-        return { status: "ok", shops: [], pagination };
+        return { status: "ok", shops: [], categories, pagination };
       }
 
       let dataQuery = client
         .from("shops")
         .select(
-          "id, name, slug, shop_type, publication_status, verification_status, location_description, updated_at, campus_zones(name), shop_category_assignments(is_primary, shop_categories(name, is_active))"
+          "id, name, slug, shop_type, publication_status, verification_status, is_featured, location_description, nearby_landmark, updated_at, campus_zones(name), shop_category_assignments(is_primary, shop_categories(name, is_active))"
         )
         .order("updated_at", { ascending: false })
         .range(pagination.from, pagination.to);
@@ -578,6 +627,7 @@ export const getAdminShopsDirectory = cache(
           `name.ilike.%${search}%,slug.ilike.%${search}%`
         );
       }
+      if (categoryShopIds) dataQuery = dataQuery.in("id", categoryShopIds);
       if (pubFilter) dataQuery = dataQuery.eq("publication_status", pubFilter);
       if (verFilter) dataQuery = dataQuery.eq("verification_status", verFilter);
 
@@ -596,7 +646,9 @@ export const getAdminShopsDirectory = cache(
         shop_type: Enums<"shop_type">;
         publication_status: Enums<"publication_status">;
         verification_status: Enums<"verification_status">;
+        is_featured: boolean;
         location_description: string | null;
+        nearby_landmark: string | null;
         updated_at: string;
         campus_zones: { name: string } | null;
         shop_category_assignments: Array<{
@@ -638,6 +690,7 @@ export const getAdminShopsDirectory = cache(
 
       return {
         status: "ok",
+        categories,
         shops: rows.map((s) => ({
           id: s.id,
           name: s.name,
@@ -645,12 +698,19 @@ export const getAdminShopsDirectory = cache(
           shopType: s.shop_type,
           publicationStatus: s.publication_status,
           verificationStatus: s.verification_status,
+          isFeatured: s.is_featured,
           categoryNames: (s.shop_category_assignments ?? [])
             .filter((c) => c.shop_categories?.is_active)
             .sort((a, b) => Number(b.is_primary) - Number(a.is_primary))
             .map((c) => c.shop_categories!.name),
           locationLabel:
-            [s.campus_zones?.name, s.location_description?.trim()]
+            [
+              s.campus_zones?.name,
+              s.location_description?.trim(),
+              s.nearby_landmark?.trim()
+                ? `Near ${s.nearby_landmark.trim()}`
+                : null,
+            ]
               .filter(Boolean)
               .join(" · ") || null,
           assignedShopkeepers: keepersByShop.get(s.id) ?? [],
@@ -811,6 +871,158 @@ export const getAdminActivityHistory = cache(
       return {
         status: "error",
         errorMessage: "Unable to connect to load administrative history.",
+      };
+    }
+  }
+);
+
+export interface AdminShopLifecycleEventRecord {
+  id: string;
+  eventType: string;
+  actorName: string;
+  shopId: string;
+  shopName: string;
+  previousPublicationStatus: Enums<"publication_status"> | null;
+  newPublicationStatus: Enums<"publication_status"> | null;
+  previousVerificationStatus: Enums<"verification_status"> | null;
+  newVerificationStatus: Enums<"verification_status"> | null;
+  note: string | null;
+  createdAt: string;
+}
+
+/** Server-side filtered and paginated shop lifecycle audit log (`public.shop_admin_events`). */
+export const getAdminShopAuditHistory = cache(
+  async (params: {
+    eventType?: string;
+    page?: string;
+    pageSize?: number;
+  }): Promise<
+    | { status: "unauthorized" }
+    | {
+        status: "ok";
+        events: AdminShopLifecycleEventRecord[];
+        pagination: PaginationMeta;
+      }
+    | { status: "error"; errorMessage: string }
+  > => {
+    const auth = await requireAdminAccessContext();
+    if (!auth) return { status: "unauthorized" };
+
+    const pageSize = params.pageSize ?? 25;
+    const requestedPage = parsePositivePage(params.page);
+    const validTypes = [
+      "shop_created",
+      "shop_updated",
+      "shop_verified",
+      "shop_unverified",
+      "shop_published",
+      "shop_unpublished",
+      "shop_archived",
+      "shop_restored",
+    ];
+    const eventFilter =
+      params.eventType && validTypes.includes(params.eventType)
+        ? params.eventType
+        : null;
+
+    try {
+      const client = await createSupabaseServerClient();
+      let countQuery = client
+        .from("shop_admin_events")
+        .select("id", { count: "exact", head: true });
+      if (eventFilter) countQuery = countQuery.eq("event_type", eventFilter);
+
+      const { count, error: countError } = await countQuery;
+      if (countError) {
+        return {
+          status: "error",
+          errorMessage: "We could not load shop audit history right now.",
+        };
+      }
+
+      const pagination = computePagination(count ?? 0, requestedPage, pageSize);
+      if (pagination.totalCount === 0) {
+        return { status: "ok", events: [], pagination };
+      }
+
+      let dataQuery = client
+        .from("shop_admin_events")
+        .select(
+          "id, event_type, actor_id, shop_id, previous_publication_status, new_publication_status, previous_verification_status, new_verification_status, note, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .range(pagination.from, pagination.to);
+      if (eventFilter) dataQuery = dataQuery.eq("event_type", eventFilter);
+
+      const { data, error } = await dataQuery;
+      if (error) {
+        return {
+          status: "error",
+          errorMessage: "We could not load shop audit events right now.",
+        };
+      }
+
+      const rows = (data ?? []) as unknown as Array<{
+        id: string;
+        event_type: string;
+        actor_id: string;
+        shop_id: string;
+        previous_publication_status: Enums<"publication_status"> | null;
+        new_publication_status: Enums<"publication_status"> | null;
+        previous_verification_status: Enums<"verification_status"> | null;
+        new_verification_status: Enums<"verification_status"> | null;
+        note: string | null;
+        created_at: string;
+      }>;
+
+      const actorIds = Array.from(new Set(rows.map((r) => r.actor_id)));
+      const shopIds = Array.from(new Set(rows.map((r) => r.shop_id)));
+
+      const [profilesRes, shopsRes] = await Promise.all([
+        actorIds.length > 0
+          ? client.from("profiles").select("id, full_name").in("id", actorIds)
+          : Promise.resolve({ data: [] }),
+        shopIds.length > 0
+          ? client.from("shops").select("id, name").in("id", shopIds)
+          : Promise.resolve({ data: [] }),
+      ]);
+
+      const actorMap = new Map<string, string>();
+      for (const p of (profilesRes.data ?? []) as Array<{
+        id: string;
+        full_name: string | null;
+      }>) {
+        actorMap.set(p.id, p.full_name?.trim() || "Administrator");
+      }
+      const shopMap = new Map<string, string>();
+      for (const s of (shopsRes.data ?? []) as Array<{
+        id: string;
+        name: string;
+      }>) {
+        shopMap.set(s.id, s.name);
+      }
+
+      return {
+        status: "ok",
+        events: rows.map((r) => ({
+          id: r.id,
+          eventType: r.event_type,
+          actorName: actorMap.get(r.actor_id) ?? "Administrator",
+          shopId: r.shop_id,
+          shopName: shopMap.get(r.shop_id) ?? "Campus shop",
+          previousPublicationStatus: r.previous_publication_status,
+          newPublicationStatus: r.new_publication_status,
+          previousVerificationStatus: r.previous_verification_status,
+          newVerificationStatus: r.new_verification_status,
+          note: r.note,
+          createdAt: r.created_at,
+        })),
+        pagination,
+      };
+    } catch {
+      return {
+        status: "error",
+        errorMessage: "Unable to connect to load shop audit history.",
       };
     }
   }
