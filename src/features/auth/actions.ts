@@ -29,8 +29,13 @@ export async function submitAuth(mode: string, form: FormData): Promise<AuthResu
       const parsed = registrationSchema.safeParse(values);
       if (!parsed.success) return { error: parsed.error.issues[0]?.message };
       const { email, password, fullName } = parsed.data;
+      const safeNext = safeAuthDestination(form.get("next"));
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${origin}/auth/confirm` } });
       if (error && error.code !== "user_already_exists" && error.code !== "email_exists") return { error: authErrorMessage(error) };
+      if (safeNext !== "/account") {
+        (await cookies()).set("nitr_auth_next", safeNext, { httpOnly: true, sameSite: "lax", secure: origin.startsWith("https:"), path: "/", maxAge: 3600 });
+        return { destination: `/verify-email?next=${encodeURIComponent(safeNext)}` };
+      }
       return { destination: "/verify-email" };
     }
     if (mode === "forgot" || mode === "verify") {

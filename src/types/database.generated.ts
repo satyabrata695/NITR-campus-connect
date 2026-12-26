@@ -1,9 +1,27 @@
-
+﻿
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "campus_zones": {
                   Row: {
@@ -301,6 +319,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shopkeeper_invitations": {
+                  Row: {
+                    "activated_at": string | null,"auth_user_id": string | null,"consent_confirmed": boolean,"created_at": string,"expires_at": string | null,"failure_code": string | null,"id": string,"invited_by": string,"onboarding_note": string | null,"recipient_email": string,"recipient_name": string,"sent_at": string | null,"status": Database["public"]['Enums']["invitation_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string | null,"auth_user_id"?: string | null,"consent_confirmed"?: boolean,"created_at"?: string,"expires_at"?: string | null,"failure_code"?: string | null,"id"?: string,"invited_by": string,"onboarding_note"?: string | null,"recipient_email": string,"recipient_name": string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "activated_at"?: string | null,"auth_user_id"?: string | null,"consent_confirmed"?: boolean,"created_at"?: string,"expires_at"?: string | null,"failure_code"?: string | null,"id"?: string,"invited_by"?: string,"onboarding_note"?: string | null,"recipient_email"?: string,"recipient_name"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["invitation_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopkeeper_invitations_auth_user_id_fkey"
+      columns: ["auth_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_invitations_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shops": {
                   Row: {
                     "campus_zone_id": string | null,"catalog_mode": Database["public"]['Enums']["catalog_mode"],"contact_email": string | null,"contact_note": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"id": string,"is_featured": boolean,"latitude": number | null,"location_description": string | null,"longitude": number | null,"name": string,"price_range": Database["public"]['Enums']["price_range"] | null,"publication_status": Database["public"]['Enums']["publication_status"],"shop_type": Database["public"]['Enums']["shop_type"],"short_description": string | null,"slug": string,"updated_at": string,"verification_status": Database["public"]['Enums']["verification_status"]
@@ -342,12 +386,15 @@ isOneToOne: false
 "current_authorization":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"mark_own_shopkeeper_invitation_activated":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "set_shop_cover_image":
 { Args: { "target_media": string,"target_shop": string }; Returns: boolean
                            }
           }
           Enums: {
-            "account_status": "active"|"suspended"|"disabled","announcement_type": "notice"|"offer","assignment_role": "manager"|"editor","assignment_status": "pending"|"active"|"revoked","availability_status": "available"|"low_stock"|"out_of_stock","catalog_item_type": "food"|"product"|"service","catalog_mode": "menu"|"products"|"services","dietary_type": "veg"|"non-veg"|"egg","media_type": "image","operational_status": "open"|"closed"|"busy"|"temporarily_closed"|"unknown","price_range": "budget"|"moderate"|"higher","profile_role": "student"|"shopkeeper"|"admin"|"contributor","publication_status": "draft"|"published"|"archived","request_status": "pending"|"approved"|"rejected"|"withdrawn","shop_type": "restaurant"|"cafe-canteen"|"retail-store"|"print-stationery"|"repair-service","verification_status": "unverified"|"pending"|"verified"|"rejected"
+            "account_status": "active"|"suspended"|"disabled","announcement_type": "notice"|"offer","assignment_role": "manager"|"editor","assignment_status": "pending"|"active"|"revoked","availability_status": "available"|"low_stock"|"out_of_stock","catalog_item_type": "food"|"product"|"service","catalog_mode": "menu"|"products"|"services","dietary_type": "veg"|"non-veg"|"egg","invitation_status": "requested"|"sent"|"failed"|"activated"|"existing_account"|"expired"|"revoked","media_type": "image","operational_status": "open"|"closed"|"busy"|"temporarily_closed"|"unknown","price_range": "budget"|"moderate"|"higher","profile_role": "student"|"shopkeeper"|"admin"|"contributor","publication_status": "draft"|"published"|"archived","request_status": "pending"|"approved"|"rejected"|"withdrawn","shop_type": "restaurant"|"cafe-canteen"|"retail-store"|"print-stationery"|"repair-service","verification_status": "unverified"|"pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -461,9 +508,13 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
           Enums: {
-            "account_status": ["active", "suspended", "disabled"],"announcement_type": ["notice", "offer"],"assignment_role": ["manager", "editor"],"assignment_status": ["pending", "active", "revoked"],"availability_status": ["available", "low_stock", "out_of_stock"],"catalog_item_type": ["food", "product", "service"],"catalog_mode": ["menu", "products", "services"],"dietary_type": ["veg", "non-veg", "egg"],"media_type": ["image"],"operational_status": ["open", "closed", "busy", "temporarily_closed", "unknown"],"price_range": ["budget", "moderate", "higher"],"profile_role": ["student", "shopkeeper", "admin", "contributor"],"publication_status": ["draft", "published", "archived"],"request_status": ["pending", "approved", "rejected", "withdrawn"],"shop_type": ["restaurant", "cafe-canteen", "retail-store", "print-stationery", "repair-service"],"verification_status": ["unverified", "pending", "verified", "rejected"]
+            
+          }
+        },"public": {
+          Enums: {
+            "account_status": ["active", "suspended", "disabled"],"announcement_type": ["notice", "offer"],"assignment_role": ["manager", "editor"],"assignment_status": ["pending", "active", "revoked"],"availability_status": ["available", "low_stock", "out_of_stock"],"catalog_item_type": ["food", "product", "service"],"catalog_mode": ["menu", "products", "services"],"dietary_type": ["veg", "non-veg", "egg"],"invitation_status": ["requested", "sent", "failed", "activated", "existing_account", "expired", "revoked"],"media_type": ["image"],"operational_status": ["open", "closed", "busy", "temporarily_closed", "unknown"],"price_range": ["budget", "moderate", "higher"],"profile_role": ["student", "shopkeeper", "admin", "contributor"],"publication_status": ["draft", "published", "archived"],"request_status": ["pending", "approved", "rejected", "withdrawn"],"shop_type": ["restaurant", "cafe-canteen", "retail-store", "print-stationery", "repair-service"],"verification_status": ["unverified", "pending", "verified", "rejected"]
           }
         }
 } as const

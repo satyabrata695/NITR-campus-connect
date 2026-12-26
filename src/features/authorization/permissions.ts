@@ -10,7 +10,7 @@ export type Permission =
   | "catalog:manage-any" | "hours:manage-assigned" | "hours:manage-any"
   | "status:manage-assigned" | "status:manage-any"
   | "announcements:manage-assigned" | "announcements:manage-any"
-  | "shopkeepers:review-requests" | "shopkeepers:manage-assignments"
+  | "shopkeepers:review-requests" | "shopkeepers:manage-assignments" | "shopkeepers:invite"
   | "users:manage-status" | "content:moderate" | "admin:access";
 
 export type ShopAssignment = { shop_id: string; assignment_role: AssignmentRole; publication_status: Database["public"]["Enums"]["publication_status"] };
@@ -18,7 +18,7 @@ export type AuthorizationContext = { user_id: string; role: Role; account_status
 
 const common: Permission[] = ["account:read-own", "account:update-own", "shopkeeper:request-access", "shops:read-public"];
 const assigned: Permission[] = ["shops:update-assigned", "catalog:manage-assigned", "hours:manage-assigned", "status:manage-assigned", "announcements:manage-assigned"];
-const admin: Permission[] = ["shops:create", "shops:update-any", "shops:archive", "catalog:manage-any", "hours:manage-any", "status:manage-any", "announcements:manage-any", "shopkeepers:review-requests", "shopkeepers:manage-assignments", "users:manage-status", "content:moderate", "admin:access"];
+const admin: Permission[] = ["shops:create", "shops:update-any", "shops:archive", "catalog:manage-any", "hours:manage-any", "status:manage-any", "announcements:manage-any", "shopkeepers:review-requests", "shopkeepers:manage-assignments", "shopkeepers:invite", "users:manage-status", "content:moderate", "admin:access"];
 const permissions: Record<Role, ReadonlySet<Permission>> = {
   student: new Set(common),
   contributor: new Set(common),

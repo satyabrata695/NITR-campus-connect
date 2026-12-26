@@ -90,7 +90,24 @@ export function AuthForm({ mode, footer, next = "/account", tokenHash = "", reco
     {notice && <p role="status" className="rounded-md border border-border bg-muted p-3 text-sm">{notice}</p>}
     {mode === "reset" && !tokenHash && !recoverySession && <p role="alert" className="text-sm text-destructive">This recovery link is missing or invalid.</p>}
     </form>
-    {(mode === "login" || mode === "verify") && <p className="mt-4 text-sm"><Link href={mode === "login" ? "/verify-email" : "/login"} className="text-primary underline">{mode === "login" ? "Resend confirmation email" : "Return to sign in"}</Link></p>}
+    {(mode === "login" || mode === "verify") && (
+      <p className="mt-4 text-sm">
+        <Link
+          href={
+            mode === "login"
+              ? next !== "/account"
+                ? `/verify-email?next=${encodeURIComponent(next)}`
+                : "/verify-email"
+              : next !== "/account"
+                ? `/login?next=${encodeURIComponent(next)}`
+                : "/login"
+          }
+          className="text-primary underline"
+        >
+          {mode === "login" ? "Resend confirmation email" : "Return to sign in"}
+        </Link>
+      </p>
+    )}
     {mode === "reset" && <p className="mt-4 text-sm"><Link href="/forgot-password" className="text-primary underline">Request a new recovery link</Link></p>}
     {footer && <div className="mt-5 border-t border-border pt-4 text-center text-sm text-muted-foreground">{footer}</div>}
   </CardContent></Card>;

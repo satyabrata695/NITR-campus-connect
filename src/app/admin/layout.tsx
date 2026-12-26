@@ -1,11 +1,29 @@
 import type { ReactNode } from "react";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import { requireRole } from "@/features/authorization/server";
+import { getHeaderAccountSummary } from "@/features/student/lib/profile-server";
 
 /**
  * Admin dashboard layout shell.
- * Access will be restricted to authenticated platform administrators via server-side RBAC and RLS.
+ * Enforces active platform administrator role before streaming any child route.
  */
-export default async function AdminLayout({ children }: { children: ReactNode }) {
+export default async function AdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   await requireRole("admin");
-  return <div className="min-h-screen">{children}</div>;
+  const header = await getHeaderAccountSummary();
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SiteHeader
+        signedIn={header.signedIn}
+        account={header.account}
+        managementArea={header.managementArea}
+      />
+      <div className="flex-1">{children}</div>
+      <SiteFooter />
+    </div>
+  );
 }

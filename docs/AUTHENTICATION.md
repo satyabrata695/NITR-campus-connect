@@ -204,3 +204,17 @@ keyboard focus and dark mode in the same session.
 > support full-name editing (`updateProfileName`) and private avatar management
 > (`/api/media/avatar`), and display friendly non-verified role labels (e.g.
 > **Campus Member**). See [STUDENT_ACCOUNTS.md](STUDENT_ACCOUNTS.md) for details.
+
+> **Step 14 Update**: `/register`, `/login`, `/verify-email`, and `/auth/confirm`
+> now preserve validated internal `next` destinations (such as
+> `/shopkeeper-request`) via `safeAuthDestination` and a short-lived HttpOnly
+> `nitr_auth_next` cookie, allowing shopkeeper applicants to register or sign in
+> with any valid email address through the shared authentication flow. See
+> [SHOPKEEPER_REGISTRATION.md](SHOPKEEPER_REGISTRATION.md).
+
+> **Step 15 Update**: Added `/auth/invite` and `/accept-invite` for
+> administrator-invited shopkeepers to verify their invitation link and
+> establish their own password (guarded by a short-lived HttpOnly
+> `nitr_invite_session` cookie and landing on `/account?welcome=invited`).
+> Allowlist `<origin>/auth/invite` in Supabase Auth Redirect URLs. See
+> [SHOPKEEPER_INVITATIONS.md](SHOPKEEPER_INVITATIONS.md).

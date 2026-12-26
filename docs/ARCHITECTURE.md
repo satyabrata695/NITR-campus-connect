@@ -398,3 +398,52 @@ Dedicated student/member account management is implemented under
 - The default `student` role is displayed as **Campus Member** (never presented
   as a verified NIT Rourkela student). See [STUDENT_ACCOUNTS.md](STUDENT_ACCOUNTS.md)
   and [STEP_13_REPORT.md](STEP_13_REPORT.md).
+
+## 17. Step 14 shopkeeper registration and onboarding
+
+Self-service shopkeeper onboarding is implemented under `src/features/shopkeeper/`
+on top of the existing `public.shopkeeper_access_requests` table and Step 10 RLS
+without a new database migration:
+
+- `/shopkeeper-request` (`src/app/(public)/shopkeeper-request/page.tsx`) replaces
+  the earlier placeholder with an accessible onboarding page mounted in
+  `PublicLayout`. Anonymous visitors can read the onboarding flow and continue
+  through `/register?next=%2Fshopkeeper-request` or `/login?next=%2Fshopkeeper-request`.
+- Safe internal `next` destinations are preserved across registration,
+  `/verify-email`, `/auth/confirm` (via a short-lived HttpOnly `nitr_auth_next`
+  cookie validated by `safeAuthDestination`), and login.
+- Authenticated, email-confirmed, active users can submit either an
+  existing-shop request (selecting from `published` + `verified` public shops)
+  or a proposed new-shop request via `submitShopkeeperRequest`
+  (`src/features/shopkeeper/actions.ts`), using `createSupabaseServerClient()`
+  under Step 10 RLS and column-level INSERT grants (never `service_role`).
+- Submitting a request never promotes `profiles.role`, never creates
+  `shopkeeper_assignments`, and never creates official `shops` records.
+- `/account/shopkeeper-requests` (`src/app/(student)/account/shopkeeper-requests/page.tsx`)
+  and the new *Shopkeeper access* section on `/account` display only the
+  authenticated user's own requests and statuses under RLS. See
+  [SHOPKEEPER_REGISTRATION.md](SHOPKEEPER_REGISTRATION.md) and
+  [STEP_14_REPORT.md](STEP_14_REPORT.md).
+
+## 18. Step 15 administrator-created shopkeeper accounts
+
+Administrator-initiated shopkeeper invitations are implemented under
+`src/features/admin/` and `src/app/admin/shopkeepers/invite/`:
+
+- Private tracking migration `supabase/migrations/20261220000600_shopkeeper_invitations.sql`
+  adds `public.shopkeeper_invitations` (strict admin-only RLS + unique active
+  email index) and `public.mark_own_shopkeeper_invitation_activated()`
+  (narrow `SECURITY DEFINER` activation helper). Verified locally; pending
+  explicit user approval before remote production application.
+- `inviteShopkeeper` (`src/features/admin/actions.ts`) independently enforces
+  active administrator privileges (`shopkeepers:invite`), reserves the tracking
+  row via `createSupabaseServerClient()`, dispatches the invitation email via
+  `createSupabaseAdminClient().auth.admin.inviteUserByEmail` (passing only
+  `full_name`), handles existing accounts without mutating them, and reconciles
+  delivery/failure outcomes.
+- `/auth/invite` (`src/app/auth/invite/route.ts`) and `/accept-invite`
+  (`src/app/(auth)/accept-invite/page.tsx`) let recipients establish their own
+  passwords via a short-lived HttpOnly `nitr_invite_session` marker and land on
+  `/account?welcome=invited` with least-privileged `student` role until Step 16
+  approval and assignment. See [SHOPKEEPER_INVITATIONS.md](SHOPKEEPER_INVITATIONS.md)
+  and [STEP_15_REPORT.md](STEP_15_REPORT.md).

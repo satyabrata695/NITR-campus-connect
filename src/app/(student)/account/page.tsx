@@ -30,7 +30,11 @@ import { Separator } from "@/components/ui/separator";
 import { AUTH_ROUTES, PUBLIC_ROUTES } from "@/config/routes";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { requireUser } from "@/features/auth/lib/server";
-import { requireActiveAccount } from "@/features/authorization/server";
+import {
+  getCurrentAuthorizationContext,
+  requireActiveAccount,
+} from "@/features/authorization/server";
+import { getCurrentUserShopkeeperRequests } from "@/features/shopkeeper/lib/requests-server";
 import { AvatarManager } from "@/features/student/components/avatar-manager";
 import { ProfileNameForm } from "@/features/student/components/profile-name-form";
 import { UserAvatar } from "@/features/student/components/user-avatar";
@@ -95,7 +99,7 @@ function formatMemberSince(isoDate: string | null | undefined): string | null {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ verified?: string }>;
+  searchParams: Promise<{ verified?: string; welcome?: string }>;
 }) {
   const user = await requireUser();
   if (serverEnv.AUTHORIZATION_CONTEXT_READY === "true") {
@@ -103,7 +107,27 @@ export default async function AccountPage({
   }
 
   const params = await searchParams;
-  const profileResult = await getCurrentUserProfile();
+  const [profileResult, authContext, shopkeeperRequestsResult] =
+    await Promise.all([
+      getCurrentUserProfile(),
+      serverEnv.AUTHORIZATION_CONTEXT_READY === "true"
+        ? getCurrentAuthorizationContext()
+        : Promise.resolve(null),
+      getCurrentUserShopkeeperRequests(),
+    ]);
+
+  const isAuthorizedShopkeeper =
+    authContext?.account_status === "active" &&
+    authContext.role === "shopkeeper" &&
+    authContext.assignments.some((a) => a.publication_status !== "archived");
+
+  const shopkeeperRequests =
+    shopkeeperRequestsResult.status === "ok"
+      ? shopkeeperRequestsResult.requests
+      : [];
+  const pendingRequestCount = shopkeeperRequests.filter(
+    (req) => req.requestStatus === "pending"
+  ).length;
 
   if (profileResult.status === "error") {
     return (
@@ -167,6 +191,20 @@ export default async function AccountPage({
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Your email address has been confirmed.</span>
+          </div>
+        )}
+
+        {params.welcome === "invited" && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-sm text-success"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Your Campus Connect account is ready. Shop management access will
+              become available after administrator verification and shop
+              assignment.
+            </span>
           </div>
         )}
 
@@ -286,7 +324,89 @@ export default async function AccountPage({
           </Card>
         )}
 
-        {/* Section 3: Account Security */}
+        {/* Section 3: Shopkeeper Onboarding & Access */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 font-heading text-lg">
+              <Store className="h-5 w-5 text-accent" aria-hidden="true" />
+              <span>Shopkeeper access</span>
+            </CardTitle>
+            <CardDescription>
+              Separate from your personal campus account. Request or track
+              management access for a campus shop.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isAuthorizedShopkeeper ? (
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-success-border bg-success-subtle/35 p-4 sm:flex-row sm:items-center">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">
+                    Approved shopkeeper account
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    You have active shop management permissions.
+                  </p>
+                </div>
+                <Button asChild size="sm" className="w-fit">
+                  <Link href="/shopkeeper">
+                    <span>Open shopkeeper area</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            ) : pendingRequestCount > 0 ? (
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-warning-border bg-warning-subtle/35 p-4 sm:flex-row sm:items-center">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-foreground">
+                      Application awaiting review
+                    </p>
+                    <Badge variant="warning">
+                      {`${pendingRequestCount} pending`}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Your account remains a {roleLabel} until an administrator
+                    approves and assigns your shop.
+                  </p>
+                </div>
+                <Button asChild size="sm" variant="outline" className="w-fit">
+                  <Link href="/account/shopkeeper-requests">
+                    <span>View requests</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Own or manage a shop on campus? Submit an access request to
+                manage your shop listing after administrator verification.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild variant="outline" size="sm">
+                <Link href={AUTH_ROUTES.SHOPKEEPER_REQUEST}>
+                  <span>
+                    {shopkeeperRequests.length > 0
+                      ? "Submit another shop request"
+                      : "Request shopkeeper access"}
+                  </span>
+                </Link>
+              </Button>
+              {shopkeeperRequests.length > 0 && (
+                <Link
+                  href="/account/shopkeeper-requests"
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  View all requests ({shopkeeperRequests.length})
+                </Link>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Section 4: Account Security */}
         <Card>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 font-heading text-lg">
