@@ -4,8 +4,12 @@ import { appOrigin } from "@/features/auth/lib/server";
 
 const INVITE_COOKIE = "nitr_invite_session";
 
-function setInviteCookie(response: NextResponse, origin: string) {
-  response.cookies.set(INVITE_COOKIE, "1", {
+function setInviteCookie(
+  response: NextResponse,
+  origin: string,
+  userId: string
+) {
+  response.cookies.set(INVITE_COOKIE, userId, {
     httpOnly: true,
     sameSite: "lax",
     secure: origin.startsWith("https:"),
@@ -14,10 +18,30 @@ function setInviteCookie(response: NextResponse, origin: string) {
   });
 }
 
+async function verifyActiveInvitedRecipient(
+  client: Awaited<ReturnType<typeof createSupabaseServerClient>>
+): Promise<{ ok: true; userId: string } | { ok: false }> {
+  const { data: userData, error: userError } = await client.auth.getUser();
+  const user = userData?.user;
+  if (userError || !user || !user.invited_at || !user.email) {
+    return { ok: false };
+  }
+
+  const { data: hasInvite, error: rpcError } = await client.rpc(
+    "has_active_shopkeeper_invitation" as never
+  );
+  if (rpcError || hasInvite !== true) {
+    return { ok: false };
+  }
+
+  return { ok: true, userId: user.id };
+}
+
 /**
  * Handles Supabase Auth invitation links (custom token_hash template, PKCE code,
  * or redirect to /accept-invite when GoTrue uses an implicit hash fragment).
- * Never logs tokens, codes, or provider errors.
+ * Binds the short-lived HttpOnly marker to the verified recipient's user ID
+ * ONLY after confirming both `user.invited_at` and an active `shopkeeper_invitations` row.
  */
 export async function GET(request: NextRequest) {
   const origin = appOrigin();
@@ -27,7 +51,7 @@ export async function GET(request: NextRequest) {
   const errorParam = request.nextUrl.searchParams.get("error");
 
   let destination = "/accept-invite";
-  let verified = false;
+  let verifiedUserId: string | null = null;
 
   if (errorParam) {
     destination = "/accept-invite?error=link_invalid";
@@ -44,8 +68,11 @@ export async function GET(request: NextRequest) {
         type: "invite",
       });
       if (!error && data.user && data.session) {
-        verified = true;
-        destination = "/accept-invite";
+        const check = await verifyActiveInvitedRecipient(client);
+        if (check.ok) {
+          verifiedUserId = check.userId;
+          destination = "/accept-invite";
+        }
       }
     } catch {
       /* Never log invitation tokens. */
@@ -56,8 +83,11 @@ export async function GET(request: NextRequest) {
       const client = await createSupabaseServerClient();
       const { data, error } = await client.auth.exchangeCodeForSession(code);
       if (!error && data.user && data.session) {
-        verified = true;
-        destination = "/accept-invite";
+        const check = await verifyActiveInvitedRecipient(client);
+        if (check.ok) {
+          verifiedUserId = check.userId;
+          destination = "/accept-invite";
+        }
       }
     } catch {
       /* Never log invitation codes. */
@@ -65,7 +95,11 @@ export async function GET(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(new URL(destination, origin));
-  if (verified) setInviteCookie(response, origin);
+  if (verifiedUserId) {
+    setInviteCookie(response, origin, verifiedUserId);
+  } else if (errorParam || token || code) {
+    response.cookies.delete(INVITE_COOKIE);
+  }
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   return response;
@@ -73,8 +107,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * Same-origin session bootstrap for default GoTrue implicit-hash invite links.
- * Verifies the user holds a genuine Supabase invited session before issuing
- * the HttpOnly `nitr_invite_session` marker cookie.
+ * Verifies the user holds a genuine Supabase invited session AND has an active,
+ * non-expired `shopkeeper_invitations` row before setting the user-bound cookie.
  */
 export async function POST(request: NextRequest) {
   const origin = appOrigin();
@@ -121,11 +155,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: verifiedUser, error: userError } =
-      await client.auth.getUser();
-    if (userError || !verifiedUser.user || !verifiedUser.user.invited_at) {
+    const check = await verifyActiveInvitedRecipient(client);
+    if (!check.ok) {
+      await client.auth.signOut({ scope: "local" }).catch(() => {});
       return NextResponse.json(
-        { error: "This invitation link is invalid or expired." },
+        { error: "This invitation link is invalid or has already been used." },
         { status: 401, headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -134,7 +168,7 @@ export async function POST(request: NextRequest) {
       { ok: true },
       { status: 200, headers: { "Cache-Control": "private, no-store" } }
     );
-    setInviteCookie(response, origin);
+    setInviteCookie(response, origin, check.userId);
     return response;
   } catch {
     return NextResponse.json(

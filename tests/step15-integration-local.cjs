@@ -342,12 +342,109 @@ async function run() {
     assert.equal(studentProfAfter.full_name, "Step15 Student", "Existing profile must remain untouched");
     assert.equal(studentProfAfter.role, "student");
 
-    // 6. Simulate invited user establishing password + activation reconciliation + /shopkeeper denial
-    await admin.auth.admin.updateUserById(invData.user.id, {
-      password,
-      email_confirm: true,
+    // 6. Genuine Mailpit invitation acceptance: parse real link, verify via /auth/invite, establish password, activate
+    const msgDetailRes = await fetch(`${MAILPIT_API}/message/${matchingMsg.ID}`);
+    assert.equal(msgDetailRes.status, 200);
+    const msgDetail = await msgDetailRes.json();
+    const rawBody = `${msgDetail.HTML || ""}\n${msgDetail.Text || ""}`;
+    const linkMatch = rawBody.match(/https?:\/\/127\.0\.0\.1:54321\/auth\/v1\/verify[^\s"'<>]+/i);
+    assert(linkMatch, "Could not find Supabase Auth verify link in Mailpit invitation email");
+    const verifyUrl = linkMatch[0].replace(/&amp;/g, "&");
+
+    // Follow GoTrue /auth/v1/verify (manual redirect to inspect real redirect URL)
+    const verifyRes = await fetch(verifyUrl, { redirect: "manual" });
+    assert(
+      verifyRes.status === 302 || verifyRes.status === 303,
+      `Expected GoTrue redirect from verify link, got ${verifyRes.status}`
+    );
+    const redirectLocation = verifyRes.headers.get("location") || "";
+    assert(
+      redirectLocation.includes("/auth/invite"),
+      `Expected redirect to /auth/invite, got ${redirectLocation}`
+    );
+
+    const parsedRedirect = new URL(redirectLocation);
+    let inviteCookies = "";
+    let recipientClient;
+
+    if (parsedRedirect.hash && parsedRedirect.hash.includes("access_token=")) {
+      const hashParams = new URLSearchParams(parsedRedirect.hash.replace(/^#/, ""));
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      assert(accessToken && refreshToken, "Missing tokens in GoTrue invite redirect hash");
+
+      // Exercise genuine same-origin POST /auth/invite (verifies user.invited_at + has_active_shopkeeper_invitation)
+      const postInviteRes = await fetch(`${APP_URL}/auth/invite`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: APP_URL,
+        },
+        body: JSON.stringify({ accessToken, refreshToken }),
+      });
+      assert.equal(postInviteRes.status, 200, "POST /auth/invite must succeed for genuine invited recipient");
+      const setCookies = postInviteRes.headers.getSetCookie ? postInviteRes.headers.getSetCookie() : [];
+      inviteCookies = setCookies.map((c) => c.split(";")[0]).join("; ");
+      assert(
+        inviteCookies.includes(`nitr_invite_session=${invData.user.id}`),
+        "nitr_invite_session cookie must be bound to the verified recipient's user ID"
+      );
+
+      recipientClient = createClient(sb.url, sb.anonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { error: setSessErr } = await recipientClient.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      assert(!setSessErr, `Recipient setSession failed: ${setSessErr?.message}`);
+    } else {
+      // Follow GET /auth/invite?code=... or ?token_hash=...
+      const getInviteRes = await fetch(redirectLocation, { redirect: "manual" });
+      assert(getInviteRes.status === 307 || getInviteRes.status === 302);
+      const setCookies = getInviteRes.headers.getSetCookie ? getInviteRes.headers.getSetCookie() : [];
+      inviteCookies = setCookies.map((c) => c.split(";")[0]).join("; ");
+      assert(
+        inviteCookies.includes(`nitr_invite_session=${invData.user.id}`),
+        "GET /auth/invite must bind nitr_invite_session to the verified recipient's user ID"
+      );
+      recipientClient = createClient(sb.url, sb.anonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+    }
+
+    // Genuine /accept-invite renders enabled form (no invalid-link alert)
+    const acceptPageRes = await fetch(`${APP_URL}/accept-invite`, {
+      headers: { cookie: inviteCookies },
     });
-    const invitedAuth = await signInAs(invitedEmail);
+    assert.equal(acceptPageRes.status, 200);
+    const acceptPageHtml = await acceptPageRes.text();
+    assert(acceptPageHtml.includes("Complete your account setup"));
+    assert(!acceptPageHtml.includes("Open the invitation link from your email"));
+
+    // Security check: ordinary student forging nitr_invite_session=<student.id> MUST fail /accept-invite and RPC
+    const forgedAcceptRes = await fetch(`${APP_URL}/accept-invite`, {
+      headers: {
+        cookie: `${studentAuth.cookie}; nitr_invite_session=${uStudent.user.id}`,
+      },
+    });
+    const forgedAcceptHtml = await forgedAcceptRes.text();
+    assert(
+      forgedAcceptHtml.includes("Open the invitation link from your email"),
+      "Forged nitr_invite_session on ordinary account must NOT unlock /accept-invite"
+    );
+    const { data: studentHasInv } = await studentAuth.client.rpc("has_active_shopkeeper_invitation");
+    assert.equal(studentHasInv, false, "Ordinary student must fail has_active_shopkeeper_invitation");
+
+    // Genuine invited recipient verifies active invite RPC, sets their own password, and marks activated
+    const { data: recipientHasInv } = await recipientClient.rpc("has_active_shopkeeper_invitation");
+    assert.equal(recipientHasInv, true, "Genuine invited recipient must pass has_active_shopkeeper_invitation");
+
+    const recipientChosenPassword = "VendorOwnPassword!2026#Secure";
+    const { error: setPwErr } = await recipientClient.auth.updateUser({
+      password: recipientChosenPassword,
+    });
+    assert(!setPwErr, `Recipient password establishment failed: ${setPwErr?.message}`);
 
     // Another user calling mark_own_shopkeeper_invitation_activated affects 0 rows
     const { data: otherAct } = await studentAuth.client.rpc(
@@ -355,11 +452,15 @@ async function run() {
     );
     assert.equal(otherAct, false);
 
-    // Invited user calling mark_own_shopkeeper_invitation_activated transitions ONLY their own row
-    const { data: ownAct, error: ownActErr } = await invitedAuth.client.rpc(
+    // Invited user transitions ONLY their own row to 'activated'
+    const { data: ownAct, error: ownActErr } = await recipientClient.rpc(
       "mark_own_shopkeeper_invitation_activated"
     );
     assert(!ownActErr && ownAct === true, "Invited user activation RPC should succeed");
+
+    // Replay check: after activation, has_active_shopkeeper_invitation() returns false
+    const { data: replayHasInv } = await recipientClient.rpc("has_active_shopkeeper_invitation");
+    assert.equal(replayHasInv, false, "Activated invitation must NOT be replayable");
 
     const { data: invAfterAct } = await admin
       .from("shopkeeper_invitations")
@@ -369,10 +470,29 @@ async function run() {
     assert.equal(invAfterAct.status, "activated");
     assert(invAfterAct.activated_at, "activated_at should be recorded");
 
-    // Activated invited user STILL cannot enter /shopkeeper (requires Step 16 approval)
+    // Verify recipient can sign in cleanly with their newly established password
+    const freshClient = createClient(sb.url, sb.anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: freshLogin, error: freshLoginErr } = await freshClient.auth.signInWithPassword({
+      email: invitedEmail,
+      password: recipientChosenPassword,
+    });
+    assert(!freshLoginErr && freshLogin.session, "Recipient must be able to sign in with established password");
+    const invitedCookie = buildSupabaseAuthCookie(sb.url, freshLogin.session);
+
+    // /account?welcome=invited succeeds with Campus Member label; /shopkeeper still denied
+    const welcomeAccRes = await fetch(`${APP_URL}/account?welcome=invited`, {
+      headers: { cookie: invitedCookie },
+    });
+    assert.equal(welcomeAccRes.status, 200);
+    const welcomeAccHtml = await welcomeAccRes.text();
+    assert(welcomeAccHtml.includes("Your Campus Connect account is ready."));
+    assert(welcomeAccHtml.includes("Campus Member"));
+
     await assertDeniedRedirect(
       await fetch(`${APP_URL}/shopkeeper`, {
-        headers: { cookie: invitedAuth.cookie },
+        headers: { cookie: invitedCookie },
         redirect: "manual",
       })
     );
@@ -382,7 +502,7 @@ async function run() {
     assert.equal(invalidAccept.status, 200);
     const invalidAcceptHtml = await invalidAccept.text();
     assert(invalidAcceptHtml.includes("invalid or has expired"));
-    console.log("4. Existing-account safety, activation RPC, /shopkeeper denial, and expired-link handling verified.");
+    console.log("4. Genuine Mailpit invite link, password establishment, activation, replay prevention, and /shopkeeper denial verified.");
 
     console.log("ALL STEP 15 LOCAL INTEGRATION CHECKS PASSED.");
   } finally {

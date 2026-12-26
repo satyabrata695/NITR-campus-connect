@@ -1,7 +1,7 @@
 # Administrator-Created Shopkeeper Accounts (Invitations)
 
-> **Status**: Implemented and verified locally in Step 15 (`NITR Campus Connect`).
-> **Database Migration**: `supabase/migrations/20261220000600_shopkeeper_invitations.sql` — verified locally; **pending explicit user approval before remote production application**.
+> **Status**: Implemented and verified locally; migration applied and verified on production (`ngfnzvtzlwimpspfsjzi`).
+> **Database Migration**: `supabase/migrations/20261220000600_shopkeeper_invitations.sql` — applied and synchronized remotely on `ngfnzvtzlwimpspfsjzi`.
 
 ---
 
@@ -55,24 +55,26 @@ Every entry point independently verifies active administrator privileges:
    - Custom token-hash template (`?token_hash=...&type=invite` via `verifyOtp`),
    - PKCE code (`?code=...` via `exchangeCodeForSession`), or
    - Default GoTrue implicit redirect (`#access_token=...&refresh_token=...&type=invite`, verified via same-origin `POST /auth/invite` after confirming `user.invited_at` and immediately scrubbing the URL hash via `window.history.replaceState`).
-3. On verification, the server sets a short-lived HttpOnly `nitr_invite_session=1` cookie (`maxAge: 600`, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`) and redirects to `/accept-invite`.
-4. On `/accept-invite`, the recipient sets and confirms an 8–128 character password via `completeInvitePassword()`. The Server Action verifies `nitr_invite_session=1` and `getUser()`, updates the password, consumes the cookie, invokes `public.mark_own_shopkeeper_invitation_activated()` (narrow `SECURITY DEFINER` RPC updating only the caller's own `sent` row), and redirects to `/account?welcome=invited` (never `/shopkeeper`).
-5. Invalid or expired links render an accessible error state with guidance to request a fresh invitation or sign in.
+3. On verification, `/auth/invite` confirms both `Boolean(user.invited_at)` and `public.has_active_shopkeeper_invitation()` (matching `auth.uid()`, JWT email, `status = 'sent'`, non-expiry, and active account status), binds the short-lived HttpOnly `nitr_invite_session` cookie to `user.id` (`maxAge: 600`, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`), and redirects to `/accept-invite`.
+4. On `/accept-invite`, the recipient sets and confirms an 8–128 character password via `completeInvitePassword()`. The Server Action independently re-verifies all four conditions (`getUser()`, `user.invited_at`, `nitr_invite_session === user.id`, and `has_active_shopkeeper_invitation()`), updates the password, consumes the cookie, invokes `public.mark_own_shopkeeper_invitation_activated()` (narrow `SECURITY DEFINER` RPC transitioning only the caller's own live `sent` row to `activated`), and redirects to `/account?welcome=invited` (never `/shopkeeper`).
+5. The HttpOnly cookie alone is never sufficient to authorize password setup or activation, and once activated, `has_active_shopkeeper_invitation()` returns `false` to prevent replay. Invalid or expired links render an accessible error state with guidance to request a fresh invitation or sign in.
 
 ---
 
 ## 5. Required Supabase Email & Redirect Configuration (Production)
 
-Before inviting real shopkeepers in production:
-1. Apply migration `20261220000600_shopkeeper_invitations.sql` to the linked Supabase project (after explicit review and approval).
-2. In Supabase Auth **URL Configuration**, allow exact redirect URL:
-   - `https://<your-production-domain>/auth/invite` (and `http://localhost:3000/auth/invite` for local development).
-3. If using a custom **Invite user** email template (recommended for cross-browser reliability):
+The database migration `20261220000600_shopkeeper_invitations.sql` is now applied to `ngfnzvtzlwimpspfsjzi`. Before sending real shopkeeper invitations:
+
+1. **Exact Supabase Auth Redirect Allowlist** (do not use wildcards):
+   - **Local development**: `http://localhost:3000/auth/invite` (alongside existing `/auth/confirm`, `/auth/callback`, `/reset-password`).
+   - **Future deployed application**: `https://<actual-deployed-origin>/auth/invite` (using your real HTTPS deployment origin once provisioned, matching `NEXT_PUBLIC_APP_URL`; do not invent a domain or add `*` wildcards).
+2. **Custom Invite User Email Template (optional, recommended for cross-browser reliability)**:
    ```html
    <a href="{{ .SiteURL }}/auth/invite?token_hash={{ .TokenHash }}&amp;type=invite">Accept invitation</a>
    ```
-4. Ensure a verified custom SMTP provider is configured in Supabase Auth for reliable delivery beyond development rate limits.
-5. Bootstrap your first production administrator using the existing documented SQL bootstrap procedure (`docs/AUTHORIZATION.md`) — never promote users automatically via email domain or client metadata.
+   The hosted default Supabase invite template is also supported via `/auth/invite` (PKCE code or implicit hash bootstrap with immediate URL hash scrubbing).
+3. **Custom SMTP**: Configure a verified custom SMTP sender in Supabase Auth before inviting real campus shopkeepers (built-in email delivery has strict development limits and has **not** been tested on production).
+4. **Initial Production Administrator Bootstrap**: Read-only production inspection confirmed `0` active administrators exist on `ngfnzvtzlwimpspfsjzi`. Follow the documented bootstrap procedure in [AUTHORIZATION.md](AUTHORIZATION.md) (unambiguously identify an existing registered user's UUID and promote exactly one row after explicit approval; never promote by email domain or client metadata).
 
 ---
 

@@ -386,6 +386,9 @@ isOneToOne: false
 "current_authorization":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"has_active_shopkeeper_invitation":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "mark_own_shopkeeper_invitation_activated":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

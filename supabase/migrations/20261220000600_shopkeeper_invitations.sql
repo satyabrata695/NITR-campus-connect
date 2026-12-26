@@ -95,8 +95,39 @@ create policy shopkeeper_invitations_update
   using (campus_private.is_admin())
   with check (campus_private.is_admin());
 
+-- Narrow helper allowing an authenticated recipient to check whether their own
+-- account has a live, non-expired 'sent' invitation matching their verified JWT email.
+create function public.has_active_shopkeeper_invitation()
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $$
+declare
+  uid uuid := auth.uid();
+  jwt_email text := lower(btrim(coalesce(auth.jwt() ->> 'email', '')));
+begin
+  if uid is null or length(jwt_email) = 0 or campus_private.active_role() is null then
+    return false;
+  end if;
+
+  return exists (
+    select 1
+    from public.shopkeeper_invitations
+    where auth_user_id = uid
+      and recipient_email = jwt_email
+      and status = 'sent'
+      and (expires_at is null or expires_at > now())
+  );
+end;
+$$;
+
+alter function public.has_active_shopkeeper_invitation() owner to postgres;
+revoke all on function public.has_active_shopkeeper_invitation() from public, anon, authenticated, service_role;
+grant execute on function public.has_active_shopkeeper_invitation() to authenticated;
+
 -- Narrow helper allowing an invited user who has completed activation to mark
--- only their own 'sent' invitation as 'activated', without exposing table access.
+-- only their own live 'sent' invitation as 'activated', without exposing table access.
 create function public.mark_own_shopkeeper_invitation_activated()
 returns boolean
 language plpgsql
@@ -105,8 +136,9 @@ set search_path = pg_catalog
 as $$
 declare
   uid uuid := auth.uid();
+  jwt_email text := lower(btrim(coalesce(auth.jwt() ->> 'email', '')));
 begin
-  if uid is null or campus_private.active_role() is null then
+  if uid is null or length(jwt_email) = 0 or campus_private.active_role() is null then
     return false;
   end if;
 
@@ -115,7 +147,9 @@ begin
     status = 'activated',
     activated_at = coalesce(activated_at, now())
   where auth_user_id = uid
-    and status = 'sent';
+    and recipient_email = jwt_email
+    and status = 'sent'
+    and (expires_at is null or expires_at > now());
 
   return found;
 end;
