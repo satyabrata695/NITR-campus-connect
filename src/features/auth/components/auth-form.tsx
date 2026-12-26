@@ -12,10 +12,18 @@ import { emailSchema, loginSchema, passwordPairSchema, registrationSchema } from
 type Mode = "login" | "register" | "forgot" | "reset" | "verify";
 const copy = {
   login: ["Welcome back", "Sign in to your campus account.", "Sign in"],
-  register: ["Create your account", "Everyone can browse without signing in.", "Create account"],
+  register: [
+    "Your Campus, One Account.",
+    "Create an account to personalize your Campus Connect experience and access upcoming campus community features.",
+    "Create account",
+  ],
   forgot: ["Forgot your password?", "We’ll email you a recovery link.", "Send reset link"],
   reset: ["Choose a new password", "Your recovery link is verified when you submit.", "Update password"],
-  verify: ["Check your email", "Follow the confirmation link in your inbox, or request another below.", "Resend confirmation"],
+  verify: [
+    "Check your email",
+    "We’ve sent a confirmation link to verify your address. Check your inbox and spam folder, or request a new link below.",
+    "Resend confirmation",
+  ],
 } as const;
 
 function PasswordField({ name, label, existing = false }: { name: string; label: string; existing?: boolean }) {
@@ -53,8 +61,26 @@ export function AuthForm({ mode, footer, next = "/account", tokenHash = "", reco
   return <Card className="w-full max-w-md shadow-sm"><CardHeader className="gap-3"><Link href="/" className="text-sm text-primary underline">Back to campus directory</Link><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">NITR Campus Connect</p><h1 className="font-heading text-2xl font-semibold">{title}</h1><p className="text-sm text-muted-foreground">{description}</p></CardHeader><CardContent>
     <form className="space-y-4" onSubmit={submit} aria-busy={busy}><input type="hidden" name="next" value={next} />{mode === "reset" && <input type="hidden" name="token_hash" value={tokenHash} />}
     <fieldset disabled={busy || (mode === "reset" && !tokenHash && !recoverySession)} className="space-y-4">
-      {mode === "register" && <div className="space-y-2"><Label htmlFor="fullName">Full name</Label><Input id="fullName" name="fullName" autoComplete="name" maxLength={120} required /></div>}
-      {mode !== "reset" && <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>}
+      {mode === "register" && <div className="space-y-2"><Label htmlFor="fullName">Full name</Label><Input id="fullName" name="fullName" autoComplete="name" maxLength={120} required placeholder="Enter your full name" /></div>}
+      {mode !== "reset" && (
+        <div className="space-y-2">
+          <Label htmlFor="email">Email address</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            aria-describedby={mode === "register" ? "email-help" : undefined}
+          />
+          {mode === "register" && (
+            <p id="email-help" className="text-xs text-muted-foreground">
+              Any valid email works. If you are an NIT Rourkela student, using your institutional email is encouraged.
+            </p>
+          )}
+        </div>
+      )}
       {["login", "register", "reset"].includes(mode) && <PasswordField name="password" label={mode === "reset" ? "New password" : "Password"} existing={mode === "login"} />}
       {(mode === "register" || mode === "reset") && <><PasswordField name="confirmPassword" label="Confirm password" /><p id="password-help" className="text-xs text-muted-foreground">Use 8–128 characters. A long, unique password is best.</p></>}
       {mode === "login" && <Link className="block text-right text-sm text-primary underline" href="/forgot-password">Forgot password?</Link>}

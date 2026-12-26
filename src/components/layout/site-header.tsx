@@ -18,11 +18,18 @@ import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { PageContainer } from "./page-container";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { UserAvatar } from "@/features/student/components/user-avatar";
 
 export interface NavItem {
   label: string;
   href: string;
   active?: boolean;
+}
+
+export interface HeaderAccountInfo {
+  displayName: string;
+  initials: string;
+  avatarUrl: string | null;
 }
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
@@ -37,6 +44,7 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
 
 interface SiteHeaderProps {
   signedIn?: boolean;
+  account?: HeaderAccountInfo;
   managementArea?: "admin" | "shopkeeper";
   navItems?: NavItem[];
   actions?: React.ReactNode;
@@ -45,6 +53,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({
   signedIn = false,
+  account,
   managementArea,
   navItems = DEFAULT_NAV_ITEMS,
   actions,
@@ -59,6 +68,8 @@ export function SiteHeader({
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
+  const accountLabel = account?.displayName?.trim() || "My account";
+
   const defaultActions = (
     <>
       <Button asChild variant="ghost" size="sm">
@@ -67,14 +78,39 @@ export function SiteHeader({
           <span>Search</span>
         </Link>
       </Button>
-      <Button asChild size="sm">
-        <Link href={signedIn ? "/account" : AUTH_ROUTES.LOGIN}>
-          <User className="h-4 w-4" aria-hidden="true" />
-          <span>{signedIn ? "My account" : "Sign in"}</span>
-        </Link>
-      </Button>
+      {signedIn ? (
+        <Button
+          asChild
+          variant={pathname === "/account" ? "secondary" : "outline"}
+          size="sm"
+          className="max-w-[11rem] gap-2 pl-1.5"
+        >
+          <Link href="/account" aria-label={`Account: ${accountLabel}`}>
+            <UserAvatar
+              src={account?.avatarUrl}
+              initials={account?.initials ?? "U"}
+              alt={`${accountLabel} avatar`}
+              size="sm"
+            />
+            <span className="truncate">{accountLabel}</span>
+          </Link>
+        </Button>
+      ) : (
+        <Button asChild size="sm">
+          <Link href={AUTH_ROUTES.LOGIN}>
+            <User className="h-4 w-4" aria-hidden="true" />
+            <span>Sign in</span>
+          </Link>
+        </Button>
+      )}
       {signedIn && <LogoutButton />}
-      {managementArea && <Button asChild variant="outline" size="sm"><Link href={managementArea === "admin" ? "/admin" : "/shopkeeper"}>{managementArea === "admin" ? "Administration" : "Shopkeeper area"}</Link></Button>}
+      {managementArea && (
+        <Button asChild variant="outline" size="sm">
+          <Link href={managementArea === "admin" ? "/admin" : "/shopkeeper"}>
+            {managementArea === "admin" ? "Administration" : "Shopkeeper area"}
+          </Link>
+        </Button>
+      )}
     </>
   );
 

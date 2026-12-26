@@ -372,3 +372,29 @@ not expose draft/hidden data on public routes. Operating status is evaluated in
 reference and `/design-system` only; no silent fallback occurs on empty or
 failing database reads. See [DATA_INTEGRATION.md](DATA_INTEGRATION.md) and
 [STEP_12_REPORT.md](STEP_12_REPORT.md).
+
+## 16. Step 13 student registration and account management
+
+Dedicated student/member account management is implemented under
+`src/features/student/` without adding a new database migration:
+
+- `/register` preserves open email/password registration with optional
+  institutional-email guidance and a visually distinct *"Own a shop on campus?"*
+  preview card linking to `/shopkeeper-request` (Step 14).
+- `/account` (`src/app/(student)/account/page.tsx`) is wrapped in the shared
+  `SiteHeader`/`SiteFooter` shell (`src/app/(student)/layout.tsx`) and reads the
+  authenticated user's real `public.profiles` record via
+  `getCurrentUserProfile()` (`createSupabaseServerClient()` under Step 10 RLS,
+  never `service_role`).
+- Full-name editing (`updateProfileName` Server Action) updates only
+  `profiles.full_name` for the active authenticated user under existing RLS and
+  column-level grants (`UPDATE (full_name)`), ignoring any client-injected
+  privileged fields.
+- Profile picture upload, preview, replacement, and removal reuse the Step 11
+  `/api/media/avatar` routes and private `campus-images` bucket (60-second
+  signed URLs rendered via `UserAvatar` with initials fallback).
+- `SiteHeader` receives `getHeaderAccountSummary()` (avatar/initials, display
+  name, and server-authorized management link) across public and student layouts.
+- The default `student` role is displayed as **Campus Member** (never presented
+  as a verified NIT Rourkela student). See [STUDENT_ACCOUNTS.md](STUDENT_ACCOUNTS.md)
+  and [STEP_13_REPORT.md](STEP_13_REPORT.md).

@@ -197,6 +197,10 @@ After approved migration/template setup, use a controlled authorized account to
 test registration, confirmation/resend, duplicate/invalid login, refresh persistence,
 account access, recovery expiry/success, new-password login and logout. Do not create
 persistent production test users without permission. Test mobile navigation,
-keyboard focus and dark mode in the same session. Profile display currently uses
-safe Auth metadata because Step 7 denies normal profile reads. Complete role,
-account-status/assignment enforcement and database policies belong to Steps 9/10.
+keyboard focus and dark mode in the same session.
+
+> **Step 13 Update**: `/account` and `SiteHeader` now read the authenticated user's
+> real `public.profiles` record (via `getCurrentUserProfile()` under Step 10 RLS),
+> support full-name editing (`updateProfileName`) and private avatar management
+> (`/api/media/avatar`), and display friendly non-verified role labels (e.g.
+> **Campus Member**). See [STUDENT_ACCOUNTS.md](STUDENT_ACCOUNTS.md) for details.
