@@ -2,7 +2,7 @@
 
 **Status: STEP 19 MULTI-USER MILESTONE COMPLETED AND VERIFIED**
 
-*(All integrated multi-user onboarding, authentication/session, adversarial authorization, RLS/RPC security regression, transactional concurrency, revocation/suspension, private Storage, public regression, genuine interactive Chrome desktop/mobile/light/dark dashboard visual checks, 54/54 unit tests, TypeScript, ESLint, production build, and read-only production Supabase checks passed. Live Vercel URL checks remain unprobed solely because the deployed URL is not stored in the workspace.)*
+*(All integrated multi-user onboarding, authentication/session, adversarial authorization, RLS/RPC security regression, transactional concurrency, revocation/suspension, private Storage, public regression, genuine interactive Chrome desktop/tablet/mobile light/dark dashboard visual checks, bundle/XSS/CSRF/redirect/dependency security audits, 54/54 unit tests, TypeScript, ESLint, production build, live read-only Vercel checks on `https://campus-connect-teal-eta.vercel.app`, and approved first-admin bootstrap on `ngfnzvtzlwimpspfsjzi` have passed.)*
 
 ---
 
@@ -23,13 +23,15 @@
 | --- | --- | --- |
 | Complete unit test suite (`node --test`) | **PASS (54/54)** | Steps 8, 9, 12, 13, 14, 15, 16, 17, and 18 unit suites |
 | Integrated multi-user E2E & security (`tests/step19-multiuser-integration-local.cjs`) | **PASS (11/11 stages)** | 16/16 RLS+FORCE RLS, self-service E2E onboarding (with adversarial `role: "admin"` metadata check + Mailpit recovery), admin invitation E2E onboarding (Mailpit real verify link + replay protection + forged marker denial), invalid login/corrupted cookie/logout, revoked Step 10 bypass closure, full adversarial matrix, approve/reject race & slug-clash rollback, private Storage avatar/shop isolation, public regression (published vs. draft/archived `404`), partial & final live-session revocation, full fixture/Storage/Mailpit cleanup |
-| Genuine interactive Chrome browser visual check (Step 17 + Step 18) | **PASS (12/12 checks)** | Isolated headless Google Chrome (`--headless=new` + temp `--user-data-dir`, zero new npm deps, no security weakening) across `1440×900` desktop & `390×844` mobile in light & dark modes; 8 rendered screenshots visually inspected (`0` console errors, `0` uncaught exceptions, `0` horizontal overflow); verified shop switcher, draft banner, mobile drawers, interactive Sign out, interactive assignment revocation Radix `Dialog`, and post-revocation live browser redirect to `/access-denied` |
+| Genuine interactive Chrome browser visual check (Step 17 + Step 18) | **PASS (Desktop + Tablet + Mobile, Light & Dark)** | Isolated headless Google Chrome (`--headless=new` + temp `--user-data-dir`, zero new npm deps, no security weakening) across `1440×900` desktop, `768×1024` tablet, and `390×844` mobile in light & dark modes; 11 rendered screenshots visually inspected (`0` console errors, `0` uncaught exceptions, `0` horizontal overflow); verified shop switcher, draft banner, mobile drawers, interactive Sign out, interactive assignment revocation Radix `Dialog`, and post-revocation live browser redirect to `/access-denied` |
+| Service-role bundle & app security audit | **PASS** | `0` matches for `SUPABASE_SERVICE_ROLE_KEY`, `sb_secret_`, or `createSupabaseAdminClient` in `.next/static/**/*.js`; `0` XSS sinks (`dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`) in `src/`; strict `origin === appOrigin()` CSRF checks on all mutating API routes; `safeAuthDestination()` on all auth redirects |
+| Dependency & tooling audit (`npm audit`, ESLint, npm config) | **DOCUMENTED** | `npm audit`: `2` vulnerabilities (`1 moderate`, `1 high`) exclusively from Next.js 15's bundled transitive `postcss` (`GHSA-qx2v-qp2m-jg93`, `GHSA-6g55-p6wh-862q`, `GHSA-fxqj-rqcc-2cmp`, `GHSA-r28c-9q8g-f849`; automatic fix requires breaking `next@16.5.3` upgrade — not applied without approval; conditional mitigation verified intact). `eslint.config.mjs` already uses ESLint 9 flat config for future `next lint` → `eslint .` migration. No `.npmrc` in repo; `0` local `cache-dir` warnings |
 | TypeScript (`npm run typecheck`) | **PASS** | `tsc --noEmit` — 0 errors |
 | ESLint (`npm run lint`) | **PASS** | `next lint` — 0 warnings, 0 errors |
 | Production build (`npm run build`) | **PASS** | All 25 routes compiled cleanly |
-| Remote Supabase read-only check (`ngfnzvtzlwimpspfsjzi`) | **PASS** | `9/9` migrations synchronized; `16/16` public tables have `RLS` + `FORCE RLS`; `campus-images` bucket `public = false`; zero unintended production rows (`profiles = 2`, `active_admins = 0`, `shops = 0`, `requests = 0`, `invitations = 0`, `assignments = 0`, `admin_events = 0`) |
+| Remote Supabase check (`ngfnzvtzlwimpspfsjzi`) | **PASS** | `9/9` migrations synchronized; `16/16` public tables have `RLS` + `FORCE RLS`; `campus-images` bucket `public = false`; `profiles = 3` (`active_admins = 1` — user-approved single-row promotion of verified `padhisatyabrata341@gmail.com` / `86d4ef21-6226-4a93-8389-12c56b30525f`, other 2 accounts untouched as `student`), `shops = 0`, `requests = 0`, `invitations = 0`, `assignments = 0`, `admin_events = 0` |
 | Local `next start` read-only production route & health check | **PASS** | Public routes `200`, all protected `/account*`, `/shopkeeper*`, `/admin*` routes `307` → `/login` (`Cache-Control: no-store`), `/api/health/supabase` `200` (`status: connected`) |
-| Live Vercel deployment check | **PENDING URL** | No `.vercel`, `vercel.json`, or deployed URL in repository; ask user for URL and deployment authorization |
+| Live Vercel deployment check (`https://campus-connect-teal-eta.vercel.app`) | **PASS (Read-Only Verified)** | Latest Steps 17–19 build confirmed live: `/api/health` (`200`), `/api/health/supabase` (`200`, `status: "connected"`, `configured: true`, `apiKeyAccepted: true`, `serviceRoleConfigured: true`); `/`, `/shops`, `/register`, `/login`, `/shopkeeper-request`, `/accept-invite` all `200` with `hasDbConfigWarning: false` and `Referrer-Policy: no-referrer` on `/accept-invite`; `/account`, `/shopkeeper`, `/admin`, `/admin/users`, `/admin/shops`, `/admin/activity` all return `307` → `/login?next=...` with `Cache-Control: private, no-store` |
 
 ---
 
@@ -55,8 +57,14 @@
 
 - **Unresolved Next.js 15 / PostCSS Advisory (Public-Launch Hold)**: Reviewed `src/` across Steps 12–18 — zero user-controlled CSS or untrusted source-map processing was introduced. The transitive high-severity `postcss@8.4.31` advisory under `next@15.5.31` remains under conditional temporary mitigation and must be reassessed before campus-wide public launch (do not perform an unapproved major Next.js upgrade).
 - **Operational requirements**:
-  1. Authorize committing/pushing Steps 17, 18, and 19 to GitHub (`origin/main`) and deploying to Vercel.
-  2. Supply the deployed Vercel URL if you want read-only live website checks performed.
-  3. Configure Supabase Auth redirect allowlists & custom SMTP when enabling real production emails (`docs/SHOPKEEPER_INVITATIONS.md`).
-  4. Bootstrap the first trusted production administrator when ready (`docs/AUTHORIZATION.md`).
+  1. **Production Auth Redirect URLs** (Supabase Dashboard → Authentication → URL Configuration):
+     - Site URL: `https://campus-connect-teal-eta.vercel.app`
+     - Redirect URLs allowlist (exact paths, no wildcards):
+       - `https://campus-connect-teal-eta.vercel.app/auth/callback`
+       - `https://campus-connect-teal-eta.vercel.app/auth/confirm`
+       - `https://campus-connect-teal-eta.vercel.app/auth/invite`
+       - `https://campus-connect-teal-eta.vercel.app/auth/recovery`
+       - `http://localhost:3000/auth/callback`, `/auth/confirm`, `/auth/invite`, `/auth/recovery`
+     - Configure custom SMTP before enabling real production invitations (`docs/SHOPKEEPER_INVITATIONS.md`).
+  2. **First Production Administrator Bootstrap — COMPLETED**: Promoted **only** user-approved verified account `padhisatyabrata341@gmail.com` (`86d4ef21-6226-4a93-8389-12c56b30525f`) to `role = 'admin'` on `ngfnzvtzlwimpspfsjzi`; confirmed `1` active administrator and both other accounts unchanged as `student`. Recommend enabling MFA for the admin account before campus-wide launch.
 - **Readiness for Step 20**: The multi-user foundation (authentication, roles, RLS, onboarding, approvals, assignments, revocation, both dashboards, and private Storage) is verified and ready for Step 20 once explicitly approved.
