@@ -114,3 +114,12 @@ at the database mutation level before real management features launch.
 > assignment so revoking a shopkeeper's last assignment immediately removes
 > management access while keeping their ordinary `/account` intact. See
 > [SHOPKEEPER_APPROVALS.md](SHOPKEEPER_APPROVALS.md).
+>
+> **Step 18 Update**: All `/admin/*` dashboard routes (`/admin`, `/admin/users`,
+> `/admin/shops`, `/admin/activity`) enforce `requireRole("admin")` in layout,
+> `requirePermission("admin:access")` per page, and `requireAdminAccessContext()`
+> inside every server loader using the caller's RLS-scoped Supabase client
+> (never `service_role`). All new Step 18 directories are strictly read-only —
+> no general role-change, account-suspension, deletion, or password-modification
+> endpoints are exposed, and revoked legacy Step 10 approval/assignment write
+> paths remain closed. See [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md).

@@ -466,3 +466,46 @@ implemented under `src/features/admin/` and `/admin/shopkeeper-requests`,
   access when no active assignments remain while preserving ordinary `/account`
   access. See [SHOPKEEPER_APPROVALS.md](SHOPKEEPER_APPROVALS.md) and
   [STEP_16_REPORT.md](STEP_16_REPORT.md).
+
+## 20. Step 17 shopkeeper dashboard
+
+The shopkeeper management workspace is mounted under `/shopkeeper/*` using the
+responsive `ShopkeeperDashboardShell` (`src/features/shopkeeper/components/shopkeeper-dashboard-shell.tsx`)
+without any new database migration:
+
+- Working routes: `/shopkeeper` (primary assigned shop overview),
+  `/shopkeeper/shops` (My Shops grid), `/shopkeeper/shops/[shopId]` (per-shop
+  read-only overview), and `/shopkeeper/shops/[shopId]/media` (Step 11 private
+  gallery manager with upload, replace, delete, and cover selection via
+  `setShopCoverImage` / `set_shop_cover_image`).
+- All dashboard reads run through `src/features/shopkeeper/lib/dashboard-server.ts`
+  using `createSupabaseServerClient()` under Step 10 RLS (never `service_role`),
+  reuse Step 12's `resolveEffectiveShopStatus()` in `Asia/Kolkata`, and batch-sign
+  private `campus-images` URLs (60s TTL).
+- Future editing modules (Steps 20–26) are presented as non-interactive `Soon`
+  indicators until implemented. See [SHOPKEEPER_DASHBOARD.md](SHOPKEEPER_DASHBOARD.md)
+  and [STEP_17_REPORT.md](STEP_17_REPORT.md).
+
+## 21. Step 18 administrator dashboard
+
+The centralized administrator management workspace is mounted under `/admin/*`
+using `AdminDashboardShell` (`src/features/admin/components/admin-dashboard-shell.tsx`)
+without any new database migration or npm dependency:
+
+- Working routes: `/admin` (exact database-backed overview metrics, prioritized
+  quick actions, recent pending applications, recent invitations, and recent
+  admin events), `/admin/users` (read-only server-filtered & paginated user
+  directory), `/admin/shops` (read-only server-filtered & paginated shop
+  directory including private drafts and assigned shopkeepers), and
+  `/admin/activity` (read-only server-filtered & paginated audit history from
+  `public.shopkeeper_admin_events`), integrated alongside Step 15's
+  `/admin/shopkeepers/invite` and Step 16's `/admin/shopkeeper-requests` and
+  `/admin/shopkeepers` workflows.
+- All dashboard reads run through `src/features/admin/lib/dashboard-server.ts`
+  using `createSupabaseServerClient()` under Step 10 RLS (never `service_role`),
+  explicitly distinguish active authorized shopkeepers from historical
+  `role = 'shopkeeper'` profiles with zero active assignments, and emit
+  `Cache-Control: private, no-store`.
+- Shared light/dark `ThemeToggle` (`src/components/layout/theme-toggle.tsx`)
+  is integrated into both `AdminDashboardShell` and `ShopkeeperDashboardShell`.
+  See [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md) and [STEP_18_REPORT.md](STEP_18_REPORT.md).

@@ -19,8 +19,11 @@ export async function POST(request: NextRequest) {
   const length = Number(request.headers.get("content-length"));
   if (!Number.isSafeInteger(length) || length < 1 || length > 9 * 1024 * 1024) return fail(413, "Upload exceeds the request limit.");
   const user = await getCurrentUser();
+  if (!user) return fail(401, "Sign in to upload images.");
   const context = await getCurrentAuthorizationContext();
-  if (!user || !context || context.user_id !== user.id || context.account_status !== "active") return fail(401, "Sign in to upload images.");
+  if (!context || context.user_id !== user.id || context.account_status !== "active") {
+    return fail(403, "Your account is not permitted to upload shop images.");
+  }
 
   let form: FormData;
   try { form = await request.formData(); } catch { return fail(400, "Invalid upload form."); }

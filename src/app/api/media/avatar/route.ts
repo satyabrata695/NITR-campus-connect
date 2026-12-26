@@ -18,8 +18,11 @@ export async function POST(request: NextRequest) {
   const length = Number(request.headers.get("content-length"));
   if (!Number.isSafeInteger(length) || length < 1 || length > 3 * 1024 * 1024) return fail(413, "Avatar exceeds the request limit.");
   const user = await getCurrentUser();
+  if (!user) return fail(401, "Sign in to update your avatar.");
   const context = await getCurrentAuthorizationContext();
-  if (!user || !context || context.user_id !== user.id || context.account_status !== "active") return fail(401, "Sign in to update your avatar.");
+  if (!context || context.user_id !== user.id || context.account_status !== "active") {
+    return fail(403, "Your account is not permitted to update an avatar.");
+  }
 
   let form: FormData;
   try { form = await request.formData(); } catch { return fail(400, "Invalid upload form."); }
@@ -65,8 +68,11 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   if (request.headers.get("origin") !== appOrigin()) return fail(403, "Invalid request origin.");
   const user = await getCurrentUser();
+  if (!user) return fail(401, "Sign in to remove your avatar.");
   const context = await getCurrentAuthorizationContext();
-  if (!user || !context || context.user_id !== user.id || context.account_status !== "active") return fail(401, "Sign in to remove your avatar.");
+  if (!context || context.user_id !== user.id || context.account_status !== "active") {
+    return fail(403, "Your account is not permitted to remove an avatar.");
+  }
   const session = await createSupabaseServerClient();
   if (!await freshActiveAccount(session, user.id)) return fail(403, "Account access changed.");
   const admin = createSupabaseAdminClient();

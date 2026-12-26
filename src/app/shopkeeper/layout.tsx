@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import { requireRole } from "@/features/authorization/server";
+import {
+  ShopkeeperDashboardShell,
+  type SwitcherShopOption,
+} from "@/features/shopkeeper/components/shopkeeper-dashboard-shell";
+import { getShopkeeperAssignedShopsOverview } from "@/features/shopkeeper/lib/dashboard-server";
 import { getHeaderAccountSummary } from "@/features/student/lib/profile-server";
 
 /**
- * Shopkeeper portal layout shell.
+ * Shopkeeper dashboard shell layout.
  * Enforces active `shopkeeper` role AND at least one active non-archived shop
- * assignment before streaming any child route. Revoking a user's last active
- * assignment immediately denies access on the next request.
+ * assignment before streaming any child route.
  */
 export default async function ShopkeeperLayout({
   children,
@@ -24,16 +26,34 @@ export default async function ShopkeeperLayout({
     redirect("/access-denied");
   }
 
-  const header = await getHeaderAccountSummary();
+  const [overviewRes, header] = await Promise.all([
+    getShopkeeperAssignedShopsOverview(),
+    getHeaderAccountSummary(),
+  ]);
+
+  const switcherShops: SwitcherShopOption[] =
+    overviewRes.status === "ok"
+      ? overviewRes.shops.map((s) => ({
+          shopId: s.shopId,
+          name: s.name,
+          publicationStatus: s.publicationStatus,
+          verificationStatus: s.verificationStatus,
+          assignmentRole: s.assignmentRole,
+        }))
+      : [];
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader
-        signedIn={header.signedIn}
-        account={header.account}
-        managementArea={header.managementArea}
-      />
-      <div className="flex-1">{children}</div>
-      <SiteFooter />
-    </div>
+    <ShopkeeperDashboardShell
+      shops={switcherShops}
+      account={
+        header.account ?? {
+          displayName: "Shopkeeper",
+          initials: "SK",
+          avatarUrl: null,
+        }
+      }
+    >
+      {children}
+    </ShopkeeperDashboardShell>
   );
 }

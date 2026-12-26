@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import { requireRole } from "@/features/authorization/server";
+import { AdminDashboardShell } from "@/features/admin/components/admin-dashboard-shell";
+import { getAdminPendingRequestCount } from "@/features/admin/lib/dashboard-server";
 import { getHeaderAccountSummary } from "@/features/student/lib/profile-server";
 
 /**
- * Admin dashboard layout shell.
+ * Administrator dashboard shell layout.
  * Enforces active platform administrator role before streaming any child route.
  */
 export default async function AdminLayout({
@@ -14,16 +14,23 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   await requireRole("admin");
-  const header = await getHeaderAccountSummary();
+  const [pendingApplicationsCount, header] = await Promise.all([
+    getAdminPendingRequestCount(),
+    getHeaderAccountSummary(),
+  ]);
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <SiteHeader
-        signedIn={header.signedIn}
-        account={header.account}
-        managementArea={header.managementArea}
-      />
-      <div className="flex-1">{children}</div>
-      <SiteFooter />
-    </div>
+    <AdminDashboardShell
+      pendingApplicationsCount={pendingApplicationsCount}
+      account={
+        header.account ?? {
+          displayName: "Administrator",
+          initials: "AD",
+          avatarUrl: null,
+        }
+      }
+    >
+      {children}
+    </AdminDashboardShell>
   );
 }

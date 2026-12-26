@@ -67,7 +67,11 @@ export async function refreshSupabaseSession(request: NextRequest) {
   if (protectedAccount && !authenticated) return loginResponse();
   // Authentication-dependent HTML and refreshed cookies must not enter shared caches.
   response.headers.set("Cache-Control", "private, no-store");
-  if (request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/reset-password") {
+  if (
+    request.nextUrl.pathname.startsWith("/auth/") ||
+    request.nextUrl.pathname === "/reset-password" ||
+    request.nextUrl.pathname === "/accept-invite"
+  ) {
     response.headers.set("Referrer-Policy", "no-referrer");
   }
   return response;
