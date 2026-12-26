@@ -1,8 +1,8 @@
 # Step 20 Report: Complete Shop Creation and Management System
 
-**Status: STEP 20 IMPLEMENTED & LOCALLY VERIFIED — PRODUCTION MIGRATION APPROVAL REQUIRED**
+**Status: STEP 20 COMPLETED AND VERIFIED IN PRODUCTION**
 
-*(All 60/60 unit tests, Step 20 local Supabase integration tests, live interactive Chrome desktop & mobile visual checks, TypeScript, ESLint, and production build passed. New migration `supabase/migrations/20261220000800_shop_management_and_audit.sql` has been verified locally and has **NOT** been applied to production `ngfnzvtzlwimpspfsjzi` yet—awaiting explicit user approval before remote application and deployment.)*
+*(All 60/60 unit tests, Step 20 local Supabase integration tests, live interactive Chrome desktop & mobile visual checks, TypeScript, ESLint, production build, approved production Supabase migration `20261220000800_shop_management_and_audit.sql` on `ngfnzvtzlwimpspfsjzi`, GitHub push `a589f3f`, and live read-only Vercel checks on `https://campus-connect-teal-eta.vercel.app` have passed. Zero temporary production users or shops were created.)*
 
 ---
 
@@ -27,7 +27,7 @@
 
 ## 2. Database Migration & Security Controls
 
-### New Migration (Local Only — Pending User Approval for Production)
+### New Migration (Applied & Verified on Production `ngfnzvtzlwimpspfsjzi`)
 - `supabase/migrations/20261220000800_shop_management_and_audit.sql` (preserves all 9 prior migrations unmodified):
   1. Adds nullable `nearby_landmark text` (`≤ 160` chars) to `public.shops`.
   2. Creates private append-only `public.shop_admin_events` table (`RLS` + `FORCE RLS`, admin-only `SELECT`, zero direct client writes) recording `shop_created`, `shop_updated`, `shop_verified`, `shop_unverified`, `shop_published`, `shop_unpublished`, `shop_archived`, and `shop_restored`.
@@ -56,7 +56,8 @@ Unrestricted permanent deletion is intentionally **not** exposed in the UI or cl
 | TypeScript (`npm run typecheck`) | **PASS** | `next typegen` + `tsc --noEmit` — 0 errors |
 | ESLint (`npm run lint`) | **PASS** | `next lint` — 0 warnings, 0 errors |
 | Production build (`npm run build`) | **PASS** | All routes including `/admin/shops/new`, `/admin/shops/[shopId]/edit`, and `/shopkeeper/shops/[shopId]/info` compiled cleanly |
-| Production Supabase (`ngfnzvtzlwimpspfsjzi`) | **UNTOUCHED** | `20261220000800_shop_management_and_audit.sql` has NOT been applied remotely yet; awaiting explicit user approval |
+| Production Supabase (`ngfnzvtzlwimpspfsjzi`) | **PASS (Migrated & Verified)** | Transactional dry run (`BEGIN ... ROLLBACK`) passed; `20261220000800_shop_management_and_audit.sql` applied & recorded (`10/10` migrations synchronized); verified `17/17` public tables with `RLS` + `FORCE RLS`, `8` active categories, `shops.nearby_landmark` present, `shop_admin_events` admin-only `SELECT` (`insert = false`), legacy `admin_set_shop_state` revoked (`false`), direct `shops` `INSERT` revoked (`false`), narrowed `UPDATE` grants (`slug = false`, `publication_status = false`, `nearby_landmark = true`), new `admin_transition_shop_lifecycle` restricted to `authenticated` (`anon = false`), `campus-images` private (`public = false`), and all existing user records intact (`profiles = 3`, `active_admins = 1`, `shops = 1`, `assignments = 1`) |
+| Live Vercel deployment (`https://campus-connect-teal-eta.vercel.app`) | **PASS (Read-Only Verified)** | Deployed commit `a589f3f`: `/api/health` (`200`), `/api/health/supabase` (`200`, `status: "connected"`, `configured: true`, `apiKeyAccepted: true`, `serviceRoleConfigured: true`); `/`, `/shops`, `/categories` all `200` displaying the 8 live canonical categories with `hasDbConfigWarning: false`; `/admin/shops`, `/admin/shops/new`, `/admin/activity?scope=shops`, `/shopkeeper/shops` all return `307` → `/login?next=...` with `Cache-Control: private, no-store` |
 
 ---
 
@@ -91,10 +92,12 @@ Unrestricted permanent deletion is intentionally **not** exposed in the UI or cl
 
 ---
 
-## 5. Production Deployment Readiness & Remaining Holds
+## 5. Production Deployment Status & Remaining Limitations
 
-- **Required deployment order (awaiting approval)**:
-  1. Explicitly approve applying `20261220000800_shop_management_and_audit.sql` to linked production Supabase (`ngfnzvtzlwimpspfsjzi`) **first** (so `shops.nearby_landmark`, `shop_admin_events`, 8 canonical categories, and the audited RPCs exist before Step 20 code queries them).
-  2. Authorize committing & pushing Step 20 to `origin/main` so Vercel builds and deploys the updated UI.
-- **Unresolved public-launch holds**: Transitive Next.js 15 / `postcss` advisory (documented conditional temporary mitigation; no unapproved Next.js 16 major upgrade), Supabase Auth redirect allowlists & custom SMTP for production emails, and MFA on the production administrator account.
-- **Next milestone**: Step 21 (Menu & Product Catalogue Management) — will not begin until Step 20 is reviewed and approved.
+- **Production deployment status**: **LIVE & VERIFIED** on `https://campus-connect-teal-eta.vercel.app` (commit `a589f3f`, migration `20261220000800_shop_management_and_audit.sql` synchronized on `ngfnzvtzlwimpspfsjzi`). Zero temporary production users or shops were created during deployment verification.
+- **Note on CLI connection path**: Direct Postgres pooler (`aws-1-eu-west-2.pooler.supabase.com`) timed out during `Initialising login role...`; transactional dry run, atomic migration application (with `supabase_migrations.schema_migrations` registration), and all read-only catalog checks succeeded cleanly via the official Supabase CLI Management API (`npx supabase db query --remote`).
+- **Remaining limitations & public-launch holds**:
+  - Transitive Next.js 15 / `postcss` advisory remains documented under conditional temporary mitigation (no unapproved Next.js 16 major upgrade); reassess before campus-wide launch.
+  - Ensure Supabase Auth redirect URLs (`https://campus-connect-teal-eta.vercel.app/auth/{callback,confirm,invite,recovery}`), custom SMTP, and admin MFA are configured before campus-wide onboarding.
+  - Menu/product editing (Step 21), price management (Step 22), opening hours editing (Step 23), live status editing (Step 24), item availability (Step 25), announcements (Step 26), and Realtime (Step 27) remain scheduled for their respective steps.
+- **Next milestone**: Step 21 (Menu & Product Catalogue Management) — will not begin until explicitly approved.
