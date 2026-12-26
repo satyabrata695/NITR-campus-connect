@@ -181,3 +181,62 @@ export const getCurrentUserShopkeeperRequests = cache(
     }
   }
 );
+
+export interface UserAssignedShopItem {
+  assignmentId: string;
+  shopId: string;
+  shopName: string;
+  shopSlug: string;
+  assignmentRole: Enums<"assignment_role">;
+  publicationStatus: Enums<"publication_status">;
+}
+
+/**
+ * Fetches the authenticated user's currently active, non-archived shop assignments
+ * using the caller's request-scoped Supabase client under RLS.
+ */
+export const getCurrentUserAssignedShops = cache(
+  async (): Promise<UserAssignedShopItem[]> => {
+    const user = await getCurrentUser();
+    if (!user) return [];
+
+    try {
+      const client = await createSupabaseServerClient();
+      const { data, error } = await client
+        .from("shopkeeper_assignments")
+        .select(
+          "id, shop_id, assignment_role, shops(id, name, slug, publication_status)"
+        )
+        .eq("user_id", user.id)
+        .eq("assignment_status", "active")
+        .order("created_at", { ascending: true });
+
+      if (error || !data) return [];
+
+      type RawAssigned = {
+        id: string;
+        shop_id: string;
+        assignment_role: Enums<"assignment_role">;
+        shops: {
+          id: string;
+          name: string;
+          slug: string;
+          publication_status: Enums<"publication_status">;
+        } | null;
+      };
+
+      return ((data ?? []) as unknown as RawAssigned[])
+        .filter((row) => row.shops && row.shops.publication_status !== "archived")
+        .map((row) => ({
+          assignmentId: row.id,
+          shopId: row.shop_id,
+          shopName: row.shops!.name,
+          shopSlug: row.shops!.slug,
+          assignmentRole: row.assignment_role,
+          publicationStatus: row.shops!.publication_status,
+        }));
+    } catch {
+      return [];
+    }
+  }
+);

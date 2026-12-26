@@ -447,3 +447,22 @@ Administrator-initiated shopkeeper invitations are implemented under
   `/account?welcome=invited` with least-privileged `student` role until Step 16
   approval and assignment. See [SHOPKEEPER_INVITATIONS.md](SHOPKEEPER_INVITATIONS.md)
   and [STEP_15_REPORT.md](STEP_15_REPORT.md).
+
+## 19. Step 16 shopkeeper verification, approval, and assignment
+
+Transactional verification, approval, rejection, assignment, and revocation are
+implemented under `src/features/admin/` and `/admin/shopkeeper-requests`,
+`/admin/shopkeepers`:
+
+- Migration `supabase/migrations/20261220000700_shopkeeper_approvals_and_assignments.sql`
+  adds append-only admin accountability table `public.shopkeeper_admin_events`
+  (admin-only FORCE RLS) plus narrowly scoped `SECURITY DEFINER` transactional
+  RPCs (`admin_approve_shopkeeper_request`, `admin_reject_shopkeeper_request`,
+  `admin_assign_shopkeeper`, `admin_revoke_shopkeeper_assignment`,
+  `admin_get_user_auth_summary`). Verified locally; pending explicit user
+  approval before remote production application.
+- `src/app/shopkeeper/layout.tsx` enforces both active `shopkeeper` role AND at
+  least one active non-archived shop assignment, immediately revoking portal
+  access when no active assignments remain while preserving ordinary `/account`
+  access. See [SHOPKEEPER_APPROVALS.md](SHOPKEEPER_APPROVALS.md) and
+  [STEP_16_REPORT.md](STEP_16_REPORT.md).

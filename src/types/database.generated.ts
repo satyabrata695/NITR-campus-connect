@@ -287,6 +287,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shopkeeper_admin_events": {
+                  Row: {
+                    "actor_id": string,"assignment_id": string | null,"assignment_role": Database["public"]['Enums']["assignment_role"] | null,"created_at": string,"event_type": string,"id": string,"invitation_id": string | null,"request_id": string | null,"shop_id": string | null,"target_user_id": string,"verification_note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"assignment_id"?: string | null,"assignment_role"?: Database["public"]['Enums']["assignment_role"] | null,"created_at"?: string,"event_type": string,"id"?: string,"invitation_id"?: string | null,"request_id"?: string | null,"shop_id"?: string | null,"target_user_id": string,"verification_note"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string,"assignment_id"?: string | null,"assignment_role"?: Database["public"]['Enums']["assignment_role"] | null,"created_at"?: string,"event_type"?: string,"id"?: string,"invitation_id"?: string | null,"request_id"?: string | null,"shop_id"?: string | null,"target_user_id"?: string,"verification_note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shopkeeper_admin_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_admin_events_assignment_id_fkey"
+      columns: ["assignment_id"]
+isOneToOne: false
+      referencedRelation: "shopkeeper_assignments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_admin_events_invitation_id_fkey"
+      columns: ["invitation_id"]
+isOneToOne: false
+      referencedRelation: "shopkeeper_invitations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_admin_events_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "shopkeeper_access_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_admin_events_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shopkeeper_admin_events_target_user_id_fkey"
+      columns: ["target_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shopkeeper_assignments": {
                   Row: {
                     "assigned_by": string | null,"assignment_role": Database["public"]['Enums']["assignment_role"],"assignment_status": Database["public"]['Enums']["assignment_status"],"created_at": string,"id": string,"shop_id": string,"updated_at": string,"user_id": string
@@ -371,8 +421,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_review_shopkeeper_request":
+            "admin_approve_shopkeeper_request":
+{ Args: { "assign_shop_id"?: string,"assigned_role"?: Database["public"]['Enums']["assignment_role"],"create_draft_catalog_mode"?: Database["public"]['Enums']["catalog_mode"],"create_draft_name"?: string,"create_draft_slug"?: string,"create_draft_type"?: Database["public"]['Enums']["shop_type"],"target_request": string,"verification_confirmed"?: boolean,"verification_note"?: string }; Returns: Json
+                           },
+"admin_assign_shopkeeper":
+{ Args: { "assigned_role"?: Database["public"]['Enums']["assignment_role"],"source_invitation"?: string,"target_shop": string,"target_user": string,"verification_confirmed"?: boolean,"verification_note"?: string }; Returns: Json
+                           },
+"admin_get_user_auth_summary":
+{ Args: { "target_user": string }; Returns: Json
+                           },
+"admin_reject_shopkeeper_request":
+{ Args: { "reason": string,"target_request": string }; Returns: boolean
+                           },
+"admin_review_shopkeeper_request":
 { Args: { "decision": Database["public"]['Enums']["request_status"],"reason"?: string,"target": string }; Returns: boolean
+                           },
+"admin_revoke_shopkeeper_assignment":
+{ Args: { "revocation_note"?: string,"target_assignment": string }; Returns: Json
                            },
 "admin_set_account_status":
 { Args: { "new_status": Database["public"]['Enums']["account_status"],"target": string }; Returns: boolean

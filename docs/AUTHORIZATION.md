@@ -105,3 +105,12 @@ A request itself never grants management access. Revocation or suspension is
 effective on the next independent server authorization read; no browser permission
 cache or custom JWT role claim is used. Step 10 must enforce the same boundaries
 at the database mutation level before real management features launch.
+
+> **Step 16 Update**: Transactional approval, rejection, activated-invitation
+> assignment, and revocation RPCs (`20261220000700_shopkeeper_approvals_and_assignments.sql`)
+> now enforce manual verification, row-level `FOR UPDATE` locking, non-self
+> review, and append-only accountability in `public.shopkeeper_admin_events`.
+> `src/app/shopkeeper/layout.tsx` also requires at least one active, non-archived
+> assignment so revoking a shopkeeper's last assignment immediately removes
+> management access while keeping their ordinary `/account` intact. See
+> [SHOPKEEPER_APPROVALS.md](SHOPKEEPER_APPROVALS.md).

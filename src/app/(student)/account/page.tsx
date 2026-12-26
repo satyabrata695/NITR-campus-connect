@@ -34,7 +34,10 @@ import {
   getCurrentAuthorizationContext,
   requireActiveAccount,
 } from "@/features/authorization/server";
-import { getCurrentUserShopkeeperRequests } from "@/features/shopkeeper/lib/requests-server";
+import {
+  getCurrentUserAssignedShops,
+  getCurrentUserShopkeeperRequests,
+} from "@/features/shopkeeper/lib/requests-server";
 import { AvatarManager } from "@/features/student/components/avatar-manager";
 import { ProfileNameForm } from "@/features/student/components/profile-name-form";
 import { UserAvatar } from "@/features/student/components/user-avatar";
@@ -107,13 +110,14 @@ export default async function AccountPage({
   }
 
   const params = await searchParams;
-  const [profileResult, authContext, shopkeeperRequestsResult] =
+  const [profileResult, authContext, shopkeeperRequestsResult, assignedShops] =
     await Promise.all([
       getCurrentUserProfile(),
       serverEnv.AUTHORIZATION_CONTEXT_READY === "true"
         ? getCurrentAuthorizationContext()
         : Promise.resolve(null),
       getCurrentUserShopkeeperRequests(),
+      getCurrentUserAssignedShops(),
     ]);
 
   const isAuthorizedShopkeeper =
@@ -338,21 +342,41 @@ export default async function AccountPage({
           </CardHeader>
           <CardContent className="space-y-4">
             {isAuthorizedShopkeeper ? (
-              <div className="flex flex-col justify-between gap-3 rounded-lg border border-success-border bg-success-subtle/35 p-4 sm:flex-row sm:items-center">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-foreground">
-                    Approved shopkeeper account
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    You have active shop management permissions.
-                  </p>
+              <div className="space-y-3 rounded-lg border border-success-border bg-success-subtle/35 p-4">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">
+                      Approved shopkeeper account
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      You have active management permissions for{" "}
+                      {assignedShops.length}{" "}
+                      {assignedShops.length === 1 ? "campus shop" : "campus shops"}.
+                    </p>
+                  </div>
+                  <Button asChild size="sm" className="w-fit">
+                    <Link href="/shopkeeper">
+                      <span>Open shopkeeper area</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
                 </div>
-                <Button asChild size="sm" className="w-fit">
-                  <Link href="/shopkeeper">
-                    <span>Open shopkeeper area</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
+                {assignedShops.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {assignedShops.map((shop) => (
+                      <Link
+                        key={shop.assignmentId}
+                        href={`/shopkeeper/shops/${shop.shopId}/media`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                      >
+                        <span>{shop.shopName}</span>
+                        <span className="text-muted-foreground">
+                          ({shop.assignmentRole})
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : pendingRequestCount > 0 ? (
               <div className="flex flex-col justify-between gap-3 rounded-lg border border-warning-border bg-warning-subtle/35 p-4 sm:flex-row sm:items-center">
