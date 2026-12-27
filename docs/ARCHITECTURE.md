@@ -563,7 +563,7 @@ alongside migration `supabase/migrations/20261220000900_catalogue_management.sql
 Dedicated per-shop price management, discount controls, atomic bulk price
 updates, and append-only price history were added alongside migration
 `supabase/migrations/20261220001000_price_management_and_history.sql`
-(local-only pending explicit user approval before production application):
+(applied and verified on production `ngfnzvtzlwimpspfsjzi`):
 
 - **Pricing feature module**: `src/features/pricing/` provides exact paise-based
   INR validation and bulk preview arithmetic (`pricing-validation.ts`), pure

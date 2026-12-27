@@ -2,8 +2,8 @@
 
 **Project:** NITR Campus Connect  
 **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`)  
-**Linked Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (migration **not** yet applied — awaiting explicit approval)  
-**Production Website:** `https://campus-connect-teal-eta.vercel.app` (Step 22 **not** yet committed/pushed — awaiting explicit approval)
+**Linked Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (**12/12 migrations synchronized**)  
+**Production Website:** `https://campus-connect-teal-eta.vercel.app` (deployed from `origin/main` commit `7050ccc`, Vercel deployment `4hLoFcBzB2E9vDWt8Adi4pwSkHDm`)
 
 ---
 
@@ -15,7 +15,7 @@ Step 22 implements and fully verifies (locally across PostgreSQL, Next.js SSR, a
 
 ## 2. Implemented Scope
 
-### 2.1 Forward-Only Database Migration (Verified Locally — Pending Production Approval)
+### 2.1 Forward-Only Database Migration (Applied & Verified on Production `ngfnzvtzlwimpspfsjzi`)
 - **File:** `supabase/migrations/20261220001000_price_management_and_history.sql`
 - **Defect Caught & Fixed During Local Migration Replay**: Escaped literal `%` signs in PL/pgSQL `RAISE EXCEPTION` messages (`0.01%%`, `500%%`, `0%%`, `100%%`) before finalizing; replayed all 12 migrations (`20261220000100` through `20261220001000`) cleanly from scratch on local PostgreSQL 17.
 - **`public.catalog_items.price_updated_at`**: Nullable `timestamptz` with `SELECT`-only grant for `authenticated` (zero `INSERT` or `UPDATE` client privileges) and `BEFORE INSERT OR UPDATE` trigger `catalog_items_stamp_price_updated_at`. Existing rows without a recorded price change stay `NULL` (never fabricated).
@@ -74,8 +74,23 @@ Step 22 implements and fully verifies (locally across PostgreSQL, Next.js SSR, a
 
 ---
 
-## 4. Remaining Limitations & Production Handoff
+## 4. Production Deployment & Live Verification Results
 
-1. **Production Migration & Push Pending Explicit Approval**: `supabase/migrations/20261220001000_price_management_and_history.sql` has **not** been applied to linked production Supabase project `ngfnzvtzlwimpspfsjzi`, and Step 22 changes have **not** been committed or pushed to `origin/main` (`https://github.com/satyabrata695/NITR-campus-connect.git`).
-2. **Ongoing Dependency Advisory (Documented Hold)**: The previously documented transitive `next@15.5.31` / `postcss@8.4.31` advisory remains unchanged because remediation requires a major upgrade to `next@16` (deferred without explicit approval).
-3. **Deferred Roadmap Features**: Opening hours (Step 23), live status (Step 24), dedicated availability workspace (Step 25), scheduled offers/promotions (Step 26), Realtime updates (Step 27), cross-shop comparison (Step 32), and food ordering/payments remain intentionally out of scope for Step 22.
+| Production Check | Result | Verified Evidence |
+| --- | --- | --- |
+| **Linked Project & Dry Run** | **PASS** | Confirmed linked project `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`); `npx supabase db push --remote --dry-run` confirmed only `20261220001000_price_management_and_history.sql` was pending. |
+| **Pre-Migration Compatibility** | **PASS** | Read-only production check confirmed `incompatible_discount_rows = 0` before applying `catalog_items_valid_discount_check`. |
+| **Production Migration Sync** | **PASS (12/12)** | Applied `20261220001000_price_management_and_history.sql` via `npx supabase db push --remote --yes`; `npx supabase migration list --remote` confirmed all 12 migrations (`20261220000100`–`20261220001000`) synchronized. |
+| **18-Table RLS & Private Storage** | **PASS (18/18)** | Read-only SQL catalog audit confirmed `total_public_tables = 18`, `rls_and_force_rls = 18`, and `campus-images` bucket `public = false`. |
+| **Privileges, Triggers & RPC Security** | **PASS** | Verified `catalog_price_history` (`anon SELECT = false`, `authenticated SELECT = true` under `catalog_price_history_read`, `INSERT`/`UPDATE`/`DELETE = false`), `catalog_items.price_updated_at` (`SELECT = true`, `INSERT`/`UPDATE = false`), all 5 triggers on `catalog_items` (`catalog_items_audit_admin_mutation`, `catalog_items_prevent_shop_change`, `catalog_items_record_price_history`, `catalog_items_stamp_price_updated_at`, `touch_updated_at`), tightened discount constraint, and `update_catalog_item_price` / `bulk_update_catalog_prices` (`owner = postgres`, `SECURITY DEFINER`, `search_path = pg_catalog`, `anon EXECUTE = false`, `authenticated EXECUTE = true`). |
+| **Existing Production Data Intact** | **PASS** | Baseline counts identical before and after migration (`profiles = 3`, `shops = 1`, `shopkeeper_assignments = 1`, `catalog_categories = 0`, `catalog_items = 0`, `catalog_price_history = 0`, `storage.objects = 0`); zero temporary production fixtures created. |
+| **GitHub & Vercel Deployment** | **PASS** | Committed `7050ccc` and pushed to `origin/main` (`https://github.com/satyabrata695/NITR-campus-connect.git`); GitHub status confirmed Vercel deployment `4hLoFcBzB2E9vDWt8Adi4pwSkHDm` reached `state: success` (`Deployment has completed`). |
+| **Live Endpoints & Protected Routes** | **PASS** | `GET /api/health/supabase` returned `200` (`"status": "connected"`), public routes (`/`, `/shops`, `/categories`) returned `200`, and unauthenticated requests to `/shopkeeper/shops/[id]/pricing` and `/admin/shops/[id]/pricing` redirected (`307`) to `/login`. |
+| **Live Warm Caramel & Liquid Pour UI** | **PASS** | Live Chrome audit on `https://campus-connect-teal-eta.vercel.app` confirmed Warm Cream (`rgb(243, 233, 215)`), Dark Espresso (`rgb(44, 25, 14)`), Deep Coffee dark mode (`rgb(32, 20, 14)`), Manrope + Bodoni Moda Italic + Inter typography, proportion-locked NITR emblem watermark (`1.036` vs `1.037`), multi-layer caramel liquid pour crest & bubbles, zero console errors, and zero horizontal overflow. |
+
+---
+
+## 5. Remaining Limitations & Carry-Forward Notes
+
+1. **Ongoing Dependency Advisory (Documented Hold)**: The previously documented transitive `next@15.5.31` / `postcss@8.4.31` advisory remains unchanged because remediation requires a major upgrade to `next@16` (deferred without explicit approval).
+2. **Deferred Roadmap Features**: Opening hours (Step 23), live status (Step 24), dedicated availability workspace (Step 25), scheduled offers/promotions (Step 26), Realtime updates (Step 27), cross-shop comparison (Step 32), and food ordering/payments remain intentionally out of scope for Step 22.
