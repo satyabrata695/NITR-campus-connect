@@ -161,6 +161,50 @@ export function formatCampusTimestamp(iso: string | null): string {
   }).format(date);
 }
 
+/**
+ * Converts a local Asia/Kolkata (UTC+05:30, no DST) date ("YYYY-MM-DD") and
+ * time ("HH:MM" or "HH:MM:SS") into a deterministic UTC ISO timestamp.
+ */
+export function campusDateTimeToUtcIso(
+  dateIso: string,
+  timeStr: string | null
+): string | null {
+  if (!dateIso || !timeStr) return null;
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso.trim());
+  const timeMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(timeStr.trim());
+  if (!dateMatch || !timeMatch) return null;
+
+  const hh = (timeMatch[1] ?? "00").padStart(2, "0");
+  const mm = (timeMatch[2] ?? "00").padStart(2, "0");
+  const ss = (timeMatch[3] ?? "00").padStart(2, "0");
+  const parsed = new Date(`${dateIso.trim()}T${hh}:${mm}:${ss}+05:30`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
+/**
+ * Formats relative freshness for a manually confirmed status update.
+ * Never claims freshness for missing/invalid timestamps.
+ */
+export function formatRelativeFreshness(
+  iso: string | null,
+  now: Date = new Date()
+): string | null {
+  if (!iso) return null;
+  const updatedMs = Date.parse(iso);
+  if (Number.isNaN(updatedMs)) return null;
+  const diffMs = Math.max(0, now.getTime() - updatedMs);
+  const diffMins = Math.floor(diffMs / 60_000);
+  if (diffMins < 1) return "just now";
+  if (diffMins === 1) return "1 minute ago";
+  if (diffMins < 60) return `${diffMins} minutes ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours === 1) return "1 hour ago";
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  const formatted = formatCampusTimestamp(iso);
+  return formatted ? `${formatted} IST` : null;
+}
+
 export function formatCampusDateLabel(dateIso: string): string {
   const [y = "1970", m = "01", d = "01"] = dateIso.split("-");
   const utc = new Date(
@@ -238,6 +282,22 @@ function formatClosingForSession(
   return `Closes at ${formatDbTime12h(session.closesAt)}`;
 }
 
+function getClosingIsoForSession(
+  session: SessionShape,
+  local: CampusLocalNow,
+  isCarryover: boolean
+): string | null {
+  if (session.isClosed || !session.closesAt) return null;
+  if (isCarryover) {
+    return campusDateTimeToUtcIso(local.dateIso, session.closesAt);
+  }
+  if (session.closesNextDay) {
+    const tomorrowIso = shiftCampusDateIso(local.dateIso, 1);
+    return campusDateTimeToUtcIso(tomorrowIso, session.closesAt);
+  }
+  return campusDateTimeToUtcIso(local.dateIso, session.closesAt);
+}
+
 function sortSessionsByOpenTime<T extends SessionShape>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => {
     const ao = parseLocalTimeToSeconds(a.opensAt) ?? 0;
@@ -264,7 +324,7 @@ function getEffectiveRowsForDate(
 
 /**
  * Scans up to 14 days ahead in Asia/Kolkata (honoring both special exceptions and
- * regular weekly hours) to determine the next scheduled opening time.
+ * regular weekly hours) to determine the next scheduled opening time and UTC ISO instant.
  */
 function findNextOpening(
   local: CampusLocalNow,
@@ -272,7 +332,7 @@ function findNextOpening(
   businessHours: readonly PublicBusinessHourRow[],
   exceptions: readonly PublicHoursExceptionRow[],
   isBetweenSessions: boolean
-): string | null {
+): { label: string; iso: string | null } | null {
   // 1. Check later sessions today
   if (!todayEffectiveRows.some((r) => r.isClosed)) {
     const upcomingToday = sortSessionsByOpenTime(todayEffectiveRows).find((r) => {
@@ -281,7 +341,10 @@ function findNextOpening(
     });
     if (upcomingToday && upcomingToday.opensAt) {
       const verb = isBetweenSessions ? "Reopens" : "Opens";
-      return `${verb} today at ${formatDbTime12h(upcomingToday.opensAt)}`;
+      return {
+        label: `${verb} today at ${formatDbTime12h(upcomingToday.opensAt)}`,
+        iso: campusDateTimeToUtcIso(local.dateIso, upcomingToday.opensAt),
+      };
     }
   }
 
@@ -302,13 +365,23 @@ function findNextOpening(
     const timeStr = is24HourSession(firstOpen)
       ? "12:00 AM"
       : formatDbTime12h(firstOpen.opensAt);
+    const openIso = campusDateTimeToUtcIso(
+      nextDateIso,
+      is24HourSession(firstOpen) ? "00:00:00" : firstOpen.opensAt
+    );
     if (offset === 1) {
-      return `Opens tomorrow at ${timeStr}`;
+      return { label: `Opens tomorrow at ${timeStr}`, iso: openIso };
     }
     if (offset < 7) {
-      return `Opens ${SHORT_DAY_NAMES[nextDow]} at ${timeStr}`;
+      return {
+        label: `Opens ${SHORT_DAY_NAMES[nextDow]} at ${timeStr}`,
+        iso: openIso,
+      };
     }
-    return `Opens ${formatCampusDateLabel(nextDateIso)} at ${timeStr}`;
+    return {
+      label: `Opens ${formatCampusDateLabel(nextDateIso)} at ${timeStr}`,
+      iso: openIso,
+    };
   }
 
   return null;
@@ -342,9 +415,31 @@ function buildManualLabel(status: PublicLiveStatusRow["status"]): string {
     case "busy":
       return "Busy now";
     case "temporarily_closed":
-      return "Temporarily closed";
+      return "Temporarily unavailable";
     default:
       return "Status unknown";
+  }
+}
+
+function buildManualSummaryLine(
+  status: PublicLiveStatusRow["status"],
+  freshness: string | null,
+  message: string | null
+): string {
+  const freshnessSuffix = freshness ? ` — confirmed ${freshness}` : " — confirmed by shopkeeper";
+  switch (status) {
+    case "open":
+      return `Open now${freshnessSuffix}`;
+    case "closed":
+      return `Closed${freshnessSuffix}`;
+    case "busy":
+      return `Busy now${freshnessSuffix}`;
+    case "temporarily_closed":
+      return message
+        ? `Temporarily unavailable — ${message}`
+        : `Temporarily unavailable${freshnessSuffix}`;
+    default:
+      return "Status unknown — opening hours not provided";
   }
 }
 
@@ -402,19 +497,23 @@ export function resolveEffectiveShopStatus({
   // even when a manual override is active).
   let schedulePhase: SchedulePhase = "unknown";
   let nextOpeningLabel: string | null = null;
+  let nextOpeningIso: string | null = null;
   let nextClosingLabel: string | null = null;
+  let nextClosingIso: string | null = null;
 
   if (todayExceptions.length > 0) {
     const closedEx = todayExceptions.find((e) => e.isClosed);
     if (closedEx) {
       schedulePhase = "closed";
-      nextOpeningLabel = findNextOpening(
+      const nextOpen = findNextOpening(
         local,
         todayExceptions,
         businessHours,
         exceptions,
         false
       );
+      nextOpeningLabel = nextOpen?.label ?? null;
+      nextOpeningIso = nextOpen?.iso ?? null;
     } else {
       const activeTodayEx = todayExceptions.find((e) =>
         isWithinTodaySession(e, local.secondsSinceMidnight)
@@ -427,19 +526,24 @@ export function resolveEffectiveShopStatus({
         nextClosingLabel = activeTodayEx
           ? formatClosingForSession(activeTodayEx, false)
           : formatClosingForSession(activeYestEx!, true);
+        nextClosingIso = activeTodayEx
+          ? getClosingIsoForSession(activeTodayEx, local, false)
+          : getClosingIsoForSession(activeYestEx!, local, true);
       } else {
         const between = detectBetweenSessions(
           todayExceptions,
           local.secondsSinceMidnight
         );
         schedulePhase = between ? "between_sessions" : "closed";
-        nextOpeningLabel = findNextOpening(
+        const nextOpen = findNextOpening(
           local,
           todayExceptions,
           businessHours,
           exceptions,
           between
         );
+        nextOpeningLabel = nextOpen?.label ?? null;
+        nextOpeningIso = nextOpen?.iso ?? null;
       }
     }
   } else {
@@ -456,48 +560,59 @@ export function resolveEffectiveShopStatus({
     if (activeYestEx) {
       schedulePhase = "open";
       nextClosingLabel = formatClosingForSession(activeYestEx, true);
+      nextClosingIso = getClosingIsoForSession(activeYestEx, local, true);
     } else if (activeYestReg) {
       schedulePhase = "open";
       nextClosingLabel = formatClosingForSession(activeYestReg, true);
+      nextClosingIso = getClosingIsoForSession(activeYestReg, local, true);
     } else if (todayRegular.length === 0) {
       schedulePhase = "unknown";
-      nextOpeningLabel = findNextOpening(
+      const nextOpen = findNextOpening(
         local,
         [],
         businessHours,
         exceptions,
         false
       );
+      nextOpeningLabel = nextOpen?.label ?? null;
+      nextOpeningIso = nextOpen?.iso ?? null;
     } else if (todayRegular.some((h) => h.isClosed)) {
       schedulePhase = "closed";
-      nextOpeningLabel = findNextOpening(
+      const nextOpen = findNextOpening(
         local,
         todayRegular,
         businessHours,
         exceptions,
         false
       );
+      nextOpeningLabel = nextOpen?.label ?? null;
+      nextOpeningIso = nextOpen?.iso ?? null;
     } else if (activeTodayReg) {
       schedulePhase = "open";
       nextClosingLabel = formatClosingForSession(activeTodayReg, false);
+      nextClosingIso = getClosingIsoForSession(activeTodayReg, local, false);
     } else {
       const between = detectBetweenSessions(
         todayRegular,
         local.secondsSinceMidnight
       );
       schedulePhase = between ? "between_sessions" : "closed";
-      nextOpeningLabel = findNextOpening(
+      const nextOpen = findNextOpening(
         local,
         todayRegular,
         businessHours,
         exceptions,
         between
       );
+      nextOpeningLabel = nextOpen?.label ?? null;
+      nextOpeningIso = nextOpen?.iso ?? null;
     }
   }
 
   const nextTransitionLabel =
     schedulePhase === "open" ? nextClosingLabel : nextOpeningLabel;
+  const nextTransitionIso =
+    schedulePhase === "open" ? nextClosingIso : nextOpeningIso;
 
   // 1. Active manual override
   if (liveStatus && liveStatus.status !== "unknown") {
@@ -508,10 +623,13 @@ export function resolveEffectiveShopStatus({
       expiresMs === null || (!Number.isNaN(expiresMs) && expiresMs > nowMs);
 
     if (isActive) {
+      const freshnessLabel = formatRelativeFreshness(liveStatus.updatedAt, now);
       return {
         status: liveStatus.status,
         label: buildManualLabel(liveStatus.status),
-        sourceLabel: "Confirmed by shop update",
+        sourceLabel: freshnessLabel
+          ? `Confirmed ${freshnessLabel}`
+          : "Confirmed by shop update",
         source: "manual",
         isConfirmed: true,
         message: liveStatus.statusMessage,
@@ -522,6 +640,13 @@ export function resolveEffectiveShopStatus({
         nextOpeningLabel,
         nextClosingLabel,
         nextTransitionLabel,
+        nextTransitionIso,
+        freshnessLabel,
+        statusSummaryLine: buildManualSummaryLine(
+          liveStatus.status,
+          freshnessLabel,
+          liveStatus.statusMessage
+        ),
       };
     }
   }
@@ -544,6 +669,11 @@ export function resolveEffectiveShopStatus({
         nextOpeningLabel,
         nextClosingLabel,
         nextTransitionLabel,
+        nextTransitionIso,
+        freshnessLabel: null,
+        statusSummaryLine: closedException.reason
+          ? `Closed today (special schedule) — ${closedException.reason}`
+          : "Closed today per special schedule",
       };
     }
 
@@ -562,6 +692,9 @@ export function resolveEffectiveShopStatus({
         nextOpeningLabel,
         nextClosingLabel,
         nextTransitionLabel,
+        nextTransitionIso,
+        freshnessLabel: null,
+        statusSummaryLine: "Scheduled to be open (special hours today)",
       };
     }
 
@@ -582,6 +715,12 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine:
+        schedulePhase === "between_sessions"
+          ? "Scheduled closed — between special-hours sessions"
+          : "Scheduled to be closed (special hours today)",
     };
   }
 
@@ -607,6 +746,9 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine: "Scheduled to be open (overnight special hours)",
     };
   }
 
@@ -630,6 +772,9 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine: "Scheduled to be open (overnight hours)",
     };
   }
 
@@ -648,6 +793,9 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine: "Status unknown — opening hours not provided",
     };
   }
 
@@ -666,6 +814,9 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine: "Scheduled closed today",
     };
   }
 
@@ -684,6 +835,9 @@ export function resolveEffectiveShopStatus({
       nextOpeningLabel,
       nextClosingLabel,
       nextTransitionLabel,
+      nextTransitionIso,
+      freshnessLabel: null,
+      statusSummaryLine: "Scheduled to be open",
     };
   }
 
@@ -704,5 +858,11 @@ export function resolveEffectiveShopStatus({
     nextOpeningLabel,
     nextClosingLabel,
     nextTransitionLabel,
+    nextTransitionIso,
+    freshnessLabel: null,
+    statusSummaryLine:
+      schedulePhase === "between_sessions"
+        ? "Scheduled closed — between operating sessions"
+        : "Scheduled to be closed",
   };
 }

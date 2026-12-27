@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   History,
+  Radio,
   ShieldCheck,
   Tag,
   Users,
@@ -133,6 +134,12 @@ export default async function AdminEditShopPage({
               <Link href={`/admin/shops/${shop.id}/hours`}>
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 <span>Manage hours</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/shops/${shop.id}/status`}>
+                <Radio className="h-4 w-4" aria-hidden="true" />
+                <span>Manage live status</span>
               </Link>
             </Button>
             {pubMeta.isPubliclyDiscoverable && (

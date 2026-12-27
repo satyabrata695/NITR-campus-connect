@@ -25,9 +25,9 @@ export const PUBLIC_STATUS_FILTER_OPTIONS: {
   value: Exclude<PublicStatusFilter, "all">;
   label: string;
 }[] = [
-  { value: "open", label: "Open (confirmed or expected)" },
+  { value: "open", label: "Open now (confirmed or scheduled)" },
   { value: "busy", label: "Busy now (confirmed)" },
-  { value: "temporarily_closed", label: "Temporarily closed" },
+  { value: "temporarily_closed", label: "Temporarily unavailable" },
   { value: "closed", label: "Closed" },
   { value: "unknown", label: "Hours unknown" },
 ];

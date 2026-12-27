@@ -712,6 +712,67 @@ export type Database = {
           },
         ]
       }
+      shop_status_history: {
+        Row: {
+          changed_by: string | null
+          change_source: string
+          created_at: string
+          id: string
+          is_reset_to_auto: boolean
+          new_expires_at: string | null
+          new_message: string | null
+          new_status: Database["public"]["Enums"]["operational_status"]
+          previous_expires_at: string | null
+          previous_message: string | null
+          previous_status: Database["public"]["Enums"]["operational_status"] | null
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          change_source?: string
+          created_at?: string
+          id?: string
+          is_reset_to_auto?: boolean
+          new_expires_at?: string | null
+          new_message?: string | null
+          new_status: Database["public"]["Enums"]["operational_status"]
+          previous_expires_at?: string | null
+          previous_message?: string | null
+          previous_status?: Database["public"]["Enums"]["operational_status"] | null
+          shop_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          change_source?: string
+          created_at?: string
+          id?: string
+          is_reset_to_auto?: boolean
+          new_expires_at?: string | null
+          new_message?: string | null
+          new_status?: Database["public"]["Enums"]["operational_status"]
+          previous_expires_at?: string | null
+          previous_message?: string | null
+          previous_status?: Database["public"]["Enums"]["operational_status"] | null
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_status_history_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shopkeeper_access_requests: {
         Row: {
           created_at: string
@@ -1209,6 +1270,15 @@ export type Database = {
         }
         Returns: Json
       }
+      clear_shop_live_status: {
+        Args: {
+          change_source?: string
+          check_concurrency?: boolean
+          expected_updated_at?: string | null
+          target_shop: string
+        }
+        Returns: Json
+      }
       current_authorization: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_shop_hours_exception_date: {
         Args: {
@@ -1239,6 +1309,18 @@ export type Database = {
       set_shop_cover_image: {
         Args: { target_media: string; target_shop: string }
         Returns: boolean
+      }
+      set_shop_live_status: {
+        Args: {
+          change_source?: string
+          check_concurrency?: boolean
+          expected_updated_at?: string | null
+          new_expires_at?: string | null
+          new_message?: string | null
+          new_status: Database["public"]["Enums"]["operational_status"]
+          target_shop: string
+        }
+        Returns: Json
       }
       update_catalog_item_price: {
         Args: {

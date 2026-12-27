@@ -36,6 +36,7 @@ export const SHOP_ADMIN_EVENT_TYPES = [
   "shop_restored",
   "catalog_updated",
   "schedule_updated",
+  "status_updated",
 ] as const;
 
 export type ShopLifecycleAction = (typeof SHOP_LIFECYCLE_ACTIONS)[number];
@@ -275,6 +276,8 @@ export function getShopAdminEventMeta(eventType: string): {
       return { label: "Catalogue updated", variant: "info" };
     case "schedule_updated":
       return { label: "Opening hours updated", variant: "info" };
+    case "status_updated":
+      return { label: "Live status updated", variant: "info" };
     default:
       return { label: eventType, variant: "secondary" };
   }

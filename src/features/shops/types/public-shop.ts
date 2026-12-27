@@ -35,6 +35,12 @@ export interface EffectiveShopStatus {
   nextClosingLabel?: string | null;
   /** Single-line next transition summary (next closing when open, next opening when closed). */
   nextTransitionLabel?: string | null;
+  /** Exact UTC ISO timestamp of the next scheduled opening or closing transition (Asia/Kolkata). */
+  nextTransitionIso?: string | null;
+  /** Relative freshness phrase for confirmed manual updates (e.g. "5 minutes ago"). */
+  freshnessLabel?: string | null;
+  /** Clear user-facing sentence distinguishing manually confirmed vs schedule-predicted status. */
+  statusSummaryLine?: string;
 }
 
 export interface PublicShopCategory {

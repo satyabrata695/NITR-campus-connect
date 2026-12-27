@@ -102,7 +102,15 @@ export function FeaturedShopsSection({
                     hours={shop.effectiveStatus.todayHoursSummary}
                     status={shop.effectiveStatus.status}
                     statusLabel={shop.effectiveStatus.label}
-                    statusSourceNote={shop.effectiveStatus.sourceLabel}
+                    statusSourceNote={
+                      shop.effectiveStatus.statusSummaryLine ??
+                      shop.effectiveStatus.sourceLabel
+                    }
+                    statusMessage={
+                      shop.effectiveStatus.isConfirmed
+                        ? shop.effectiveStatus.message
+                        : null
+                    }
                     startingPrice={shop.startingPrice}
                     startingPriceCurrency={shop.startingPriceCurrency}
                     priceRangeLabel={shop.priceRangeLabel ?? undefined}

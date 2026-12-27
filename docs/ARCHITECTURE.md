@@ -615,3 +615,33 @@ were added alongside migration `supabase/migrations/20261220001100_opening_hours
   `shops.schedule_updated_at` without overriding active manual live statuses.
   See [OPENING_HOURS_MANAGEMENT.md](OPENING_HOURS_MANAGEMENT.md) and
   [STEP_23_REPORT.md](STEP_23_REPORT.md).
+
+## 26. Step 24 live shop status management
+
+Complete manual live shop status overrides, quick shopkeeper status controls,
+expiry-bounded temporary statuses, append-only private status history, and
+enhanced public status presentation were added alongside migration
+`supabase/migrations/20261220001200_live_status_management.sql` (verified
+locally; pending explicit user approval before production application):
+
+- **Live status feature module**: `src/features/status/` provides expiry preset
+  and 72-hour/12-hour confirmation validation (`status-validation.ts`), pure
+  testable authorization cores (`status-cores.ts`), RLS-scoped server loader
+  (`status-server.ts`), RPC-backed Server Actions (`status-actions.ts`),
+  prominent 1-tap `QuickStatusBar` embedded on `ShopOverviewView` with explicit
+  multi-shop target identification, and `LiveStatusWorkspace` shared across
+  shopkeeper and administrator routes.
+- **Active routes & navigation**: Promoted `/shopkeeper/shops/[shopId]/status`
+  from `Soon` to active workspace navigation in `ShopkeeperDashboardShell`
+  (preserving `/status` on shop switch), embedded `QuickStatusBar` + `"Live status"`
+  shortcut on `/shopkeeper/shops/[shopId]`, and added `/admin/shops/[shopId]/status`
+  linked from `/admin/shops/[shopId]/edit`.
+- **Extended status engine & public presentation**: Extended
+  `src/features/shops/lib/effective-status.ts` with `campusDateTimeToUtcIso`,
+  `nextTransitionIso` (for deterministic "Until next scheduled transition"
+  overrides), `formatRelativeFreshness`, and explicit confirmed-vs-scheduled
+  `statusSummaryLine`, surfacing confirmed freshness and public messages cleanly
+  across homepage Campus Live, Featured Shops, `/shops` (including Open-now
+  filtering), and `/shops/[slug]` while keeping private actor identities hidden.
+  See [LIVE_STATUS_MANAGEMENT.md](LIVE_STATUS_MANAGEMENT.md) and
+  [STEP_24_REPORT.md](STEP_24_REPORT.md).

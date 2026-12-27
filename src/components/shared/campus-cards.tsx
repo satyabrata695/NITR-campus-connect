@@ -25,6 +25,7 @@ export interface ShopCardProps {
   status: OpeningStatus;
   statusLabel?: string;
   statusSourceNote?: string;
+  statusMessage?: string | null;
   rating?: number;
   reviewCount?: number;
   startingPrice?: number | null;
@@ -49,6 +50,7 @@ export function ShopCard({
   status,
   statusLabel,
   statusSourceNote,
+  statusMessage,
   rating,
   reviewCount,
   startingPrice,
@@ -152,8 +154,13 @@ export function ShopCard({
             <span className="tabular-nums truncate">{hours}</span>
           </p>
           {statusSourceNote ? (
-            <p className="text-[11px] text-muted-foreground/90">
+            <p className="text-[11px] font-medium text-muted-foreground">
               {statusSourceNote}
+            </p>
+          ) : null}
+          {statusMessage ? (
+            <p className="line-clamp-1 rounded bg-secondary/45 px-2 py-1 text-[11px] text-foreground">
+              {statusMessage}
             </p>
           ) : null}
         </div>

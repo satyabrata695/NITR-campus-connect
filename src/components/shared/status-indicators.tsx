@@ -46,7 +46,7 @@ const OPENING_STATUS_CONFIG: Record<
     Icon: Activity,
   },
   temporarily_closed: {
-    label: "Temporarily closed",
+    label: "Temporarily unavailable",
     classes:
       "border-status-unavailable-border bg-status-unavailable-bg text-status-unavailable",
     Icon: PauseCircle,

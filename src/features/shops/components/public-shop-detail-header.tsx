@@ -179,29 +179,40 @@ export function PublicShopDetailHeader({ shop }: { shop: PublicShopDetail }) {
                 className="rounded-lg border border-border bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-foreground sm:text-sm"
               >
                 <p className="font-medium">
-                  Shopkeeper-confirmed status:{" "}
-                  <span className="font-semibold">{effectiveStatus.label}</span>
+                  {effectiveStatus.statusSummaryLine ??
+                    `Shopkeeper-confirmed status: ${effectiveStatus.label}`}
                   {effectiveStatus.updatedAt
                     ? ` · Updated ${formatCampusTimestamp(effectiveStatus.updatedAt)} IST`
                     : ""}
                   {effectiveStatus.expiresAt
-                    ? ` · Valid until ${formatCampusTimestamp(effectiveStatus.expiresAt)} IST`
+                    ? ` · Active until ${formatCampusTimestamp(effectiveStatus.expiresAt)} IST`
                     : ""}
                 </p>
-                {effectiveStatus.message ? (
+                {effectiveStatus.message &&
+                !(effectiveStatus.statusSummaryLine ?? "").includes(
+                  effectiveStatus.message
+                ) ? (
                   <p className="mt-1 text-muted-foreground">
                     {effectiveStatus.message}
                   </p>
                 ) : null}
               </div>
-            ) : effectiveStatus.message ? (
+            ) : (
               <div
                 role="note"
                 className="rounded-lg border border-border bg-muted/60 px-4 py-2.5 text-xs text-muted-foreground"
               >
-                {effectiveStatus.sourceLabel}: {effectiveStatus.message}
+                <span className="font-medium text-foreground">
+                  {effectiveStatus.statusSummaryLine ??
+                    effectiveStatus.sourceLabel}
+                </span>
+                {effectiveStatus.message
+                  ? ` · ${effectiveStatus.message}`
+                  : effectiveStatus.nextTransitionLabel
+                    ? ` · ${effectiveStatus.nextTransitionLabel}`
+                    : ""}
               </div>
-            ) : null}
+            )}
           </div>
         </div>
       </PageContainer>

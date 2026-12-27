@@ -176,3 +176,18 @@ at the database mutation level before real management features launch.
 > active administrator schedule mutations in `public.shop_admin_events`
 > (`event_type = 'schedule_updated'`). See [OPENING_HOURS_MANAGEMENT.md](OPENING_HOURS_MANAGEMENT.md)
 > and [STEP_23_REPORT.md](STEP_23_REPORT.md).
+>
+> **Step 24 Update**: Live status routes (`/shopkeeper/shops/[shopId]/status`
+> guarded by `requireShopAccess(shopId)` and `/admin/shops/[shopId]/status`
+> guarded by `requirePermission("status:manage-any")`) and Server Actions
+> (`src/features/status/status-actions.ts`) enforce `canManageShop(context, shopId, "status:manage-assigned")`
+> plus database-level `campus_private.manage_shop(target_shop)` inside
+> `set_shop_live_status` and `clear_shop_live_status`. Migration
+> `20261220001200_live_status_management.sql` protects `public.shop_status_history`
+> with `RLS` + `FORCE RLS`, `SELECT`-only access for authorized shop managers/admins,
+> and zero client write privileges; blocks timestamp/actor forgery (`42501`),
+> indefinite or `> 72h` manual overrides (`23514`), and archived-shop status edits
+> (`23514`); and atomically logs active administrator status updates into
+> `public.shop_admin_events` (`event_type = 'status_updated'`). See
+> [LIVE_STATUS_MANAGEMENT.md](LIVE_STATUS_MANAGEMENT.md) and
+> [STEP_24_REPORT.md](STEP_24_REPORT.md).

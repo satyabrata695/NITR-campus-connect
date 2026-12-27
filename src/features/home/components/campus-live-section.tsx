@@ -95,7 +95,12 @@ export function CampusLiveSection({
                               status={shop.effectiveStatus.status}
                               label={shop.effectiveStatus.label}
                             />
-                            {shop.effectiveStatus.updatedAt ? (
+                            {shop.effectiveStatus.freshnessLabel ? (
+                              <Badge variant="outline" className="text-[11px] tabular-nums">
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                {shop.effectiveStatus.freshnessLabel}
+                              </Badge>
+                            ) : shop.effectiveStatus.updatedAt ? (
                               <Badge variant="outline" className="text-[11px] tabular-nums">
                                 <Clock className="h-3 w-3" aria-hidden="true" />
                                 {formatCampusTimestamp(shop.effectiveStatus.updatedAt)}
@@ -120,8 +125,16 @@ export function CampusLiveSection({
 
                           <p className="text-sm leading-relaxed text-muted-foreground">
                             {shop.effectiveStatus.message ??
+                              shop.effectiveStatus.statusSummaryLine ??
                               shop.effectiveStatus.sourceLabel}
                           </p>
+                          {shop.effectiveStatus.expiresAt ? (
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              Active until{" "}
+                              {formatCampusTimestamp(shop.effectiveStatus.expiresAt)}{" "}
+                              IST
+                            </p>
+                          ) : null}
                         </CardContent>
                       </Card>
                     </Link>

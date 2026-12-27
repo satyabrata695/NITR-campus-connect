@@ -10,6 +10,7 @@ import {
   MapPin,
   Megaphone,
   Phone,
+  Radio,
   Tag,
   UtensilsCrossed,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { AuthorizedImage } from "@/features/media/components/authorized-image";
+import { QuickStatusBar } from "@/features/status/components/quick-status-bar";
 import {
   formatCatalogModeLabel,
   formatShopTypeLabel,
@@ -138,6 +140,16 @@ export function ShopOverviewView({
         </div>
       )}
 
+      {/* Prominent Quick Live Status Controls (Step 24) */}
+      <QuickStatusBar
+        shopId={shop.shopId}
+        shopName={shop.name}
+        isArchived={shop.publicationStatus === "archived"}
+        totalAssignedShops={totalAssignedShops}
+        effectiveStatus={shop.effectiveStatus}
+        liveStatusUpdatedAt={shop.liveStatusUpdatedAt}
+      />
+
       {/* Real database metrics grid (no fabricated analytics) */}
       <section aria-label="Shop summary counts" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -210,10 +222,16 @@ export function ShopOverviewView({
                 <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
                 <span>Operating hours &amp; status</span>
               </CardTitle>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="text-[11px]">
                   Asia/Kolkata
                 </Badge>
+                <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                  <Link href={`/shopkeeper/shops/${shop.shopId}/status`}>
+                    <Radio className="h-3 w-3" aria-hidden="true" />
+                    <span>Live status</span>
+                  </Link>
+                </Button>
                 <Button asChild size="sm" variant="outline" className="h-7 text-xs">
                   <Link href={`/shopkeeper/shops/${shop.shopId}/hours`}>
                     Manage hours
@@ -222,8 +240,8 @@ export function ShopOverviewView({
               </div>
             </div>
             <CardDescription className="text-xs">
-              Configure weekly hours and special holiday schedules here. Manual
-              live open/closed overrides will launch in Step 24.
+              Weekly opening hours, special schedules, and active manual live
+              status overrides in IST.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
