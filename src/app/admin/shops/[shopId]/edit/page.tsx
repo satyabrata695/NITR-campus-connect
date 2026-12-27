@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  Clock,
   ExternalLink,
   History,
   ShieldCheck,
@@ -126,6 +127,12 @@ export default async function AdminEditShopPage({
               <Link href={`/admin/shops/${shop.id}/pricing`}>
                 <Tag className="h-4 w-4" aria-hidden="true" />
                 <span>Manage pricing</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/shops/${shop.id}/hours`}>
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                <span>Manage hours</span>
               </Link>
             </Button>
             {pubMeta.isPubliclyDiscoverable && (

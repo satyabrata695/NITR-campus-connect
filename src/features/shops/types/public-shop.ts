@@ -11,6 +11,8 @@ export type DbAnnouncementType = Enums<"announcement_type">;
 
 export type ShopStatusSource = "manual" | "exception" | "schedule" | "unknown";
 
+export type SchedulePhase = "open" | "between_sessions" | "closed" | "unknown";
+
 export interface EffectiveShopStatus {
   status: DbOperationalStatus;
   /** Distinct human-readable label (never claims scheduled hours are live confirmation). */
@@ -25,6 +27,14 @@ export interface EffectiveShopStatus {
   expiresAt: string | null;
   /** Short summary of today's effective schedule if derived from hours/exception. */
   todayHoursSummary: string;
+  /** Fine-grained schedule phase (open, between_sessions, closed, unknown). */
+  schedulePhase?: SchedulePhase;
+  /** Next scheduled opening time label in Asia/Kolkata, if determinable. */
+  nextOpeningLabel?: string | null;
+  /** Next scheduled closing time label in Asia/Kolkata when currently scheduled open. */
+  nextClosingLabel?: string | null;
+  /** Single-line next transition summary (next closing when open, next opening when closed). */
+  nextTransitionLabel?: string | null;
 }
 
 export interface PublicShopCategory {
@@ -175,6 +185,7 @@ export interface PublicShopDetail extends PublicShopSummary {
   contactNote: string | null;
   latitude: number | null;
   longitude: number | null;
+  scheduleUpdatedAt?: string | null;
   businessHours: PublicBusinessHourRow[];
   upcomingExceptions: PublicHoursExceptionRow[];
   catalogCategories: PublicCatalogCategory[];

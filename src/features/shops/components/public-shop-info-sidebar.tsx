@@ -130,6 +130,7 @@ export function PublicShopInfoSidebar({ shop }: { shop: PublicShopDetail }) {
         businessHours={shop.businessHours}
         upcomingExceptions={shop.upcomingExceptions}
         effectiveStatus={shop.effectiveStatus}
+        scheduleUpdatedAt={shop.scheduleUpdatedAt}
       />
 
       <Card>

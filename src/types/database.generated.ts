@@ -1008,6 +1008,7 @@ export type Database = {
           nearby_landmark: string | null
           price_range: Database["public"]["Enums"]["price_range"] | null
           publication_status: Database["public"]["Enums"]["publication_status"]
+          schedule_updated_at: string | null
           shop_type: Database["public"]["Enums"]["shop_type"]
           short_description: string | null
           slug: string
@@ -1032,6 +1033,7 @@ export type Database = {
           nearby_landmark?: string | null
           price_range?: Database["public"]["Enums"]["price_range"] | null
           publication_status?: Database["public"]["Enums"]["publication_status"]
+          schedule_updated_at?: string | null
           shop_type: Database["public"]["Enums"]["shop_type"]
           short_description?: string | null
           slug: string
@@ -1055,6 +1057,7 @@ export type Database = {
           nearby_landmark?: string | null
           price_range?: Database["public"]["Enums"]["price_range"] | null
           publication_status?: Database["public"]["Enums"]["publication_status"]
+          schedule_updated_at?: string | null
           shop_type?: Database["public"]["Enums"]["shop_type"]
           short_description?: string | null
           slug?: string
@@ -1207,6 +1210,15 @@ export type Database = {
         Returns: Json
       }
       current_authorization: { Args: Record<PropertyKey, never>; Returns: Json }
+      delete_shop_hours_exception_date: {
+        Args: {
+          check_concurrency?: boolean
+          expected_schedule_updated_at?: string | null
+          target_date: string
+          target_shop: string
+        }
+        Returns: Json
+      }
       has_active_shopkeeper_invitation: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -1214,6 +1226,15 @@ export type Database = {
       mark_own_shopkeeper_invitation_activated: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      replace_shop_weekly_hours: {
+        Args: {
+          check_concurrency?: boolean
+          entries: Json
+          expected_schedule_updated_at?: string | null
+          target_shop: string
+        }
+        Returns: Json
       }
       set_shop_cover_image: {
         Args: { target_media: string; target_shop: string }
@@ -1227,6 +1248,20 @@ export type Database = {
           new_regular_price: number | null
           new_unit?: string | null
           target_item: string
+          target_shop: string
+        }
+        Returns: Json
+      }
+      upsert_shop_hours_exception_range: {
+        Args: {
+          check_concurrency?: boolean
+          end_date: string
+          expected_schedule_updated_at?: string | null
+          is_closed?: boolean
+          reason?: string | null
+          replace_existing?: boolean
+          sessions?: Json
+          start_date: string
           target_shop: string
         }
         Returns: Json

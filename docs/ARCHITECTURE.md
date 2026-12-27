@@ -586,3 +586,32 @@ updates, and append-only price history were added alongside migration
   confirmed `price_updated_at` timestamps without leaking private history or
   internal reasons. See [PRICE_MANAGEMENT.md](PRICE_MANAGEMENT.md) and
   [STEP_22_REPORT.md](STEP_22_REPORT.md).
+
+## 25. Step 23 opening hours and special schedule management
+
+Complete weekly opening hours, overnight/24-hour scheduling, dated holiday &
+special-schedule overrides, and extended Asia/Kolkata (IST) status calculation
+were added alongside migration `supabase/migrations/20261220001100_opening_hours_management.sql`
+(local-only pending explicit user approval before production application):
+
+- **Opening hours feature module**: `src/features/hours/` provides 7-day
+  wraparound overlap validation & copy helpers (`hours-validation.ts`), pure
+  testable authorization cores (`hours-cores.ts`), RLS-scoped server loaders
+  (`hours-server.ts`), RPC-backed Server Actions (`hours-actions.ts`), and
+  responsive management UI (`HoursWorkspace`, `CopyHoursDialog`,
+  `SpecialScheduleDialog`) preserving the Warm Cream, Golden Caramel, Dark
+  Espresso, and Deep Coffee palette.
+- **Active routes & navigation**: Promoted `/shopkeeper/shops/[shopId]/hours`
+  from `Soon` to active workspace navigation in `ShopkeeperDashboardShell`
+  (preserving `/hours` on shop switch), added `"Manage hours"` shortcuts on
+  `ShopOverviewView` and `/admin/shops/[shopId]/edit`, and added
+  `/admin/shops/[shopId]/hours`.
+- **Extended IST evaluation & public display**: Extended
+  `src/features/shops/lib/effective-status.ts` with 24-hour formatting,
+  `schedulePhase` (`open`, `between_sessions`, `closed`, `unknown`),
+  `nextOpeningLabel` (14-day IST lookahead across exceptions & weekly hours),
+  `nextClosingLabel`, and `nextTransitionLabel`, integrated into
+  `PublicShopOperatingHours` and `PublicShopDetailHeader` alongside server-managed
+  `shops.schedule_updated_at` without overriding active manual live statuses.
+  See [OPENING_HOURS_MANAGEMENT.md](OPENING_HOURS_MANAGEMENT.md) and
+  [STEP_23_REPORT.md](STEP_23_REPORT.md).

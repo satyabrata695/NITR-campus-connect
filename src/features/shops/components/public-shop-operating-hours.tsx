@@ -5,6 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import {
   formatCampusDateLabel,
+  formatCampusTimestamp,
   formatDbSessionLabel,
   getCampusLocalNow,
   getDayName,
@@ -22,12 +23,14 @@ interface PublicShopOperatingHoursProps {
   businessHours: PublicBusinessHourRow[];
   upcomingExceptions: PublicHoursExceptionRow[];
   effectiveStatus: EffectiveShopStatus;
+  scheduleUpdatedAt?: string | null;
 }
 
 export function PublicShopOperatingHours({
   businessHours,
   upcomingExceptions,
   effectiveStatus,
+  scheduleUpdatedAt,
 }: PublicShopOperatingHoursProps) {
   const local = getCampusLocalNow();
 
@@ -53,9 +56,16 @@ export function PublicShopOperatingHours({
             label={effectiveStatus.label}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          {effectiveStatus.sourceLabel}. Times are shown in Asia/Kolkata (IST).
-        </p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>
+            {effectiveStatus.sourceLabel}. Times are shown in Asia/Kolkata (IST).
+          </p>
+          {effectiveStatus.nextTransitionLabel ? (
+            <p className="font-medium text-foreground">
+              {effectiveStatus.nextTransitionLabel}
+            </p>
+          ) : null}
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -71,6 +81,7 @@ export function PublicShopOperatingHours({
               const rows = businessHours
                 .filter((r) => r.dayOfWeek === dow)
                 .sort((a, b) => a.sortOrder - b.sortOrder);
+              const note = rows.find((r) => r.note)?.note;
 
               return (
                 <li
@@ -99,9 +110,16 @@ export function PublicShopOperatingHours({
                       Not listed
                     </span>
                   ) : rows.some((r) => r.isClosed) ? (
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Closed
-                    </span>
+                    <div className="flex flex-col items-start gap-0.5 sm:items-end">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Closed
+                      </span>
+                      {note ? (
+                        <span className="text-[11px] text-muted-foreground">
+                          {note}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : (
                     <div className="flex flex-col items-start gap-0.5 sm:items-end">
                       {rows.map((session) => (
@@ -112,9 +130,9 @@ export function PublicShopOperatingHours({
                           {formatDbSessionLabel(session)}
                         </span>
                       ))}
-                      {rows.find((r) => r.note)?.note ? (
+                      {note ? (
                         <span className="text-[11px] text-muted-foreground">
-                          {rows.find((r) => r.note)?.note}
+                          {note}
                         </span>
                       ) : null}
                     </div>
@@ -165,6 +183,12 @@ export function PublicShopOperatingHours({
               </ul>
             </div>
           </>
+        ) : null}
+
+        {scheduleUpdatedAt ? (
+          <p className="border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground tabular-nums">
+            Schedule updated {formatCampusTimestamp(scheduleUpdatedAt)} IST
+          </p>
         ) : null}
       </CardContent>
     </Card>

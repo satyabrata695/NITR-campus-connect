@@ -161,3 +161,18 @@ at the database mutation level before real management features launch.
 > (`23514`), and active admin price edits are recorded atomically in both
 > `catalog_price_history` and `shop_admin_events`. See [PRICE_MANAGEMENT.md](PRICE_MANAGEMENT.md)
 > and [STEP_22_REPORT.md](STEP_22_REPORT.md).
+>
+> **Step 23 Update**: Opening hours routes (`/shopkeeper/shops/[shopId]/hours`
+> guarded by `requireShopAccess(shopId)` and `/admin/shops/[shopId]/hours`
+> guarded by `requirePermission("hours:manage-any")`) and Server Actions
+> (`src/features/hours/hours-actions.ts`) enforce `canManageShop(context, shopId, "hours:manage-assigned")`
+> plus database-level `campus_private.manage_shop(target_shop)` inside
+> `replace_shop_weekly_hours`, `upsert_shop_hours_exception_range`, and
+> `delete_shop_hours_exception_date`. Migration
+> `20261220001100_opening_hours_management.sql` keeps `shops.schedule_updated_at`
+> `SELECT`-only for clients, revokes `UPDATE (shop_id)` on `shop_business_hours`
+> and `shop_hours_exceptions`, blocks schedule writes against `archived` shops
+> across both RPCs and direct API calls (`23514`), and atomically records all
+> active administrator schedule mutations in `public.shop_admin_events`
+> (`event_type = 'schedule_updated'`). See [OPENING_HOURS_MANAGEMENT.md](OPENING_HOURS_MANAGEMENT.md)
+> and [STEP_23_REPORT.md](STEP_23_REPORT.md).

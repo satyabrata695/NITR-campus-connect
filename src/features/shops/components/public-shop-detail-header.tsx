@@ -146,7 +146,8 @@ export function PublicShopDetailHeader({ shop }: { shop: PublicShopDetail }) {
                   {effectiveStatus.todayHoursSummary}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {effectiveStatus.sourceLabel}
+                  {effectiveStatus.nextTransitionLabel ??
+                    effectiveStatus.sourceLabel}
                 </p>
               </div>
 

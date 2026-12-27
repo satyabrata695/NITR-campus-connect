@@ -205,17 +205,25 @@ export function ShopOverviewView({
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 font-heading text-lg">
                 <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
                 <span>Operating hours &amp; status</span>
               </CardTitle>
-              <Badge variant="outline" className="text-[11px]">
-                Asia/Kolkata
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-[11px]">
+                  Asia/Kolkata
+                </Badge>
+                <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                  <Link href={`/shopkeeper/shops/${shop.shopId}/hours`}>
+                    Manage hours
+                  </Link>
+                </Button>
+              </div>
             </div>
             <CardDescription className="text-xs">
-              Schedule and live status editing will launch in Steps 23–24.
+              Configure weekly hours and special holiday schedules here. Manual
+              live open/closed overrides will launch in Step 24.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

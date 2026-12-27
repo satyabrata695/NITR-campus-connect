@@ -62,6 +62,7 @@ type ShopDetailRow = ShopSummaryRow &
     | "contact_note"
     | "latitude"
     | "longitude"
+    | "schedule_updated_at"
   >;
 
 type CategoryRow = Pick<
@@ -170,7 +171,7 @@ type ShopCategoryLinkRow = Pick<
 const SHOP_SUMMARY_COLUMNS =
   "id, slug, name, shop_type, catalog_mode, campus_zone_id, short_description, location_description, price_range, is_featured, created_at, updated_at";
 
-const SHOP_DETAIL_COLUMNS = `${SHOP_SUMMARY_COLUMNS}, description, nearby_landmark, contact_phone, contact_email, contact_note, latitude, longitude`;
+const SHOP_DETAIL_COLUMNS = `${SHOP_SUMMARY_COLUMNS}, description, nearby_landmark, contact_phone, contact_email, contact_note, latitude, longitude, schedule_updated_at`;
 
 function deriveMediaKind(
   storagePath: string,
@@ -318,8 +319,7 @@ async function hydrateShopSummaries({
       .select(
         "id, shop_id, day_of_week, is_closed, opens_at, closes_at, closes_next_day, sort_order, note"
       )
-      .in("shop_id", shopIds)
-      .in("day_of_week", [local.yesterdayDayOfWeek, local.dayOfWeek]),
+      .in("shop_id", shopIds),
     client
       .from("shop_hours_exceptions")
       .select(
@@ -1290,6 +1290,7 @@ async function fetchPublicShopBySlug(
         contactNote: shop.contact_note,
         latitude: shop.latitude,
         longitude: shop.longitude,
+        scheduleUpdatedAt: shop.schedule_updated_at,
         primaryCategory: assignedCategories[0]
           ? {
               id: assignedCategories[0].id,
