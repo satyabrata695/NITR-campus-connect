@@ -621,8 +621,8 @@ were added alongside migration `supabase/migrations/20261220001100_opening_hours
 Complete manual live shop status overrides, quick shopkeeper status controls,
 expiry-bounded temporary statuses, append-only private status history, and
 enhanced public status presentation were added alongside migration
-`supabase/migrations/20261220001200_live_status_management.sql` (verified
-locally; pending explicit user approval before production application):
+`supabase/migrations/20261220001200_live_status_management.sql` (applied and
+verified on production `ngfnzvtzlwimpspfsjzi`):
 
 - **Live status feature module**: `src/features/status/` provides expiry preset
   and 72-hour/12-hour confirmation validation (`status-validation.ts`), pure

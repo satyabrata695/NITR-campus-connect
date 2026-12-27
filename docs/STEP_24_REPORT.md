@@ -1,10 +1,10 @@
 # Step 24 Implementation & Verification Report — Live Shop Status Management
 
-- **Date:** 2026-12-27
-- **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`, base commit `da1d82a`)
-- **Production Supabase Project (unchanged — awaiting explicit approval):** `ngfnzvtzlwimpspfsjzi`
-- **Production Vercel Deployment (unchanged — awaiting explicit approval):** `https://campus-connect-teal-eta.vercel.app`
-- **Status:** **Locally implemented and fully verified. Production migration and `origin/main` push pending explicit user approval.**
+- **Date:** 2026-12-27 / 2026-12-28 (IST)
+- **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`, feature commit `8e94d30`)
+- **Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (**14/14 migrations synchronized**)
+- **Production Vercel Deployment:** `https://campus-connect-teal-eta.vercel.app` (live verified on `8e94d30`)
+- **Status:** **Implemented, locally verified, migrated to production, deployed to Vercel, and live-verified.**
 
 ---
 
@@ -73,9 +73,27 @@
 
 ---
 
-## 3. Production Status & Remaining Carry-Forward Notes
+## 3. Production Migration & Live Deployment Verification Results
 
-- **Production Supabase (`ngfnzvtzlwimpspfsjzi`)**: Unchanged. Migration `20261220001200_live_status_management.sql` has **not** been applied to production yet.
-- **Git / Vercel (`origin/main`)**: Unchanged. Step 24 changes remain uncommitted locally awaiting explicit user approval.
-- **Carry-Forward Dependency Advisory**: Documented transitive `postcss` advisory under `next@15.5.31` (requires major Next.js 16 upgrade) and Next.js 15 `next lint` deprecation notice remain documented without unapproved major framework upgrades.
-- **Out of Scope**: Step 25 (Item Availability), Step 26 (Announcements & Offers), and Step 27 (Supabase Realtime on `/live`) remain cleanly deferred.
+| Production Check | Result |
+| --- | --- |
+| Linked Supabase Project (`npx supabase projects list`) | Confirmed `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`, `ACTIVE_HEALTHY`, `linked: true`) |
+| Pre-Migration Compatibility Check (`--read-only`) | `live_status = 0`, `invalid_messages = 0`; 100% compatible with Step 24 constraints |
+| Migration Dry Run (`npx supabase db push --remote --dry-run`) | Confirmed only `20261220001200_live_status_management.sql` pending |
+| Production Migration Applied (`npx supabase db push --remote --yes`) | Applied cleanly; `npx supabase migration list --remote` confirmed **14/14 migrations synchronized** (`20261220000100`–`20261220001200`) |
+| Remote RLS & FORCE RLS Audit (`--read-only`) | **19/19** `public` tables verified `rowsecurity = true` AND `relforcerowsecurity = true` |
+| Remote History Immutability & Anti-Forgery Grants | `shop_status_history`: `anon SELECT = false`, `authenticated SELECT = true`, `INSERT/UPDATE/DELETE = false`; `shop_live_status`: `authenticated UPDATE` denied on `updated_at`, `updated_by`, `shop_id` |
+| Remote Triggers, Constraints & RPCs | Triggers `shop_live_status_01_guard_write`, `shop_live_status_after_mutation`, `touch_updated_at` active; `shop_admin_events_event_type_check` includes `'status_updated'`; `set_shop_live_status` & `clear_shop_live_status` verified `SECURITY DEFINER`, `owner = postgres`, `search_path = pg_catalog`, `authenticated EXECUTE = true`, `anon EXECUTE = false` |
+| Production Data & Private Storage Integrity | Preserved unchanged: `auth_users = 3`, `profiles = 3`, `shops = 1`, `assignments = 1`, `catalog_categories = 0`, `catalog_items = 0`, `price_history = 0`, `business_hours = 0`, `hours_exceptions = 0`, `live_status = 0`, `status_history = 0`, `storage.objects = 0`, private `campus-images` bucket (`public = false`) intact |
+| GitHub Remote (`origin/main`) | Commit `8e94d30e6b082d1e85b6fff2aef2eda7fc9f0ee8` pushed to `https://github.com/satyabrata695/NITR-campus-connect.git` |
+| Live Vercel Deployment (`https://campus-connect-teal-eta.vercel.app`) | Verified live (`x-vercel-id: bom1::iad1::t5dqx-1798403722517-2594b65ab603`) |
+| Live `/api/health/supabase` | `200` — `"status": "connected"`, `reachable: true`, `apiKeyAccepted: true` |
+| Live Public Routes & Caramel Theme Preservation | `/` (`200`), `/shops` (`200`), `/shops?status=open` (`200`); Step 24 status filter copy (`"Open now (confirmed or scheduled)"`, `"Temporarily unavailable"`), NITR logo watermark, Manrope/Bodoni Moda/Inter font variables, and Liquid Pour SVG verified live; unpublished draft shop remains private |
+| Live Protected Status Routes | `/shopkeeper/shops/<uuid>/status` & `/admin/shops/<uuid>/status` return `307` to `/login?next=...` with `Cache-Control: private, no-store` |
+| Expired Override Fallback Verification | Verified via deterministic unit tests (`step12-status-and-filters.test.cjs` & `step24-live-status.test.cjs`) — expired manual overrides automatically fall back to special/weekly schedules with no background job |
+
+### Carry-Forward Notes
+
+- **Dependency Advisory**: Documented transitive `postcss` advisory under `next@15.5.31` (requires major Next.js 16 upgrade) and Next.js 15 `next lint` deprecation notice remain documented without unapproved major framework upgrades.
+- **No Production Test Fixtures**: Zero temporary production users, shops, or status records were created.
+- **Out of Scope**: Step 25 (Item Availability), Step 26 (Announcements & Offers), and Step 27 (Supabase Realtime on `/live`) remain deferred until explicitly approved.
