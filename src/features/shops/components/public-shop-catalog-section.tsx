@@ -42,7 +42,7 @@ const CATALOG_COPY: Record<
     subtitle:
       "Published dishes, prices, dietary indicators, and item availability.",
     searchPlaceholder: "Search dishes, snacks, or drinks...",
-    emptyTitle: "No menu items published yet",
+    emptyTitle: "Menu or product information has not been added yet.",
     emptyDescription:
       "Menu categories and prices will appear here once updated by the shop.",
     Icon: Utensils,
@@ -52,7 +52,7 @@ const CATALOG_COPY: Record<
     subtitle:
       "Published products, unit prices, and current stock availability.",
     searchPlaceholder: "Search notebooks, supplies, or products...",
-    emptyTitle: "No products published yet",
+    emptyTitle: "Menu or product information has not been added yet.",
     emptyDescription:
       "Product listings and prices will appear here once updated by the shop.",
     Icon: Package,
@@ -62,7 +62,7 @@ const CATALOG_COPY: Record<
     subtitle:
       "Published service rate card and indicative pricing.",
     searchPlaceholder: "Search services or rates...",
-    emptyTitle: "No services published yet",
+    emptyTitle: "Menu or product information has not been added yet.",
     emptyDescription:
       "Service descriptions and rates will appear here once updated by the shop.",
     Icon: Wrench,
@@ -88,6 +88,11 @@ function DietaryIndicator({ dietary }: { dietary: DbDietaryType }) {
       label: "Egg",
       border: "border-warning",
       dot: "bg-warning",
+    },
+    vegan: {
+      label: "Vegan",
+      border: "border-primary",
+      dot: "bg-primary",
     },
   };
 

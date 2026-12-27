@@ -531,3 +531,29 @@ alongside migration `supabase/migrations/20261220000800_shop_management_and_audi
   updates, and lifecycle transitions (`verify`, `unverify`, `publish`, `unpublish`,
   `archive`, `restore`) through transactional `SECURITY DEFINER` RPCs logging to
   `public.shop_admin_events`. See [STEP_20_REPORT.md](STEP_20_REPORT.md).
+
+## 23. Step 21 catalogue management (menus, products & services)
+
+Complete per-shop menu, product, and service catalogue management was added
+alongside migration `supabase/migrations/20261220000900_catalogue_management.sql`
+(applied and verified on production `ngfnzvtzlwimpspfsjzi`):
+
+- **Adaptive catalogue workspace**: `src/features/catalog/` provides shared
+  validation (`catalog-validation.ts`), pure testable authorization/mutation
+  cores (`catalog-cores.ts`), RLS-scoped workspace loader (`catalog-server.ts`),
+  server actions (`catalog-actions.ts`), and responsive client dialogs
+  (`CatalogWorkspace`, `CatalogCategoryManager`, `CatalogItemFormDialog`) that
+  adapt terminology, default item types, and dietary controls across restaurants,
+  cafes, retail stores, and campus services.
+- **Active routes**: Promoted `/shopkeeper/shops/[shopId]/menu` from `Soon` to
+  active navigation in `ShopkeeperDashboardShell` (plus overview shortcut), and
+  added `/admin/shops/[shopId]/menu` linked from `/admin/shops/[shopId]/edit`.
+- **Lifecycle, Storage & Public integration**: Added `catalog_items.is_archived`
+  (Active / Draft / Archived), `'vegan'` dietary support (food-only), active-item
+  category-archive guard trigger (`23514`), `shop_id` immutability grants & triggers,
+  permanent `DELETE` revocation (`42501`), Step 11 private item-photo integration
+  (`shops/{shopId}/items/{itemId}/*.webp`), atomic DB-level administrator audit
+  triggers (`catalog_categories`, `catalog_items`, item `shop_media` ->
+  `public.shop_admin_events`), and real public `/shops/[slug]` rendering with
+  `"Menu or product information has not been added yet."` empty state. See
+  [CATALOGUE_MANAGEMENT.md](CATALOGUE_MANAGEMENT.md) and [STEP_21_REPORT.md](STEP_21_REPORT.md).

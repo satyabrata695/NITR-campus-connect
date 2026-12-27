@@ -6,6 +6,7 @@ import {
   History,
   ShieldCheck,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import { ErrorState } from "@/components/layout/state-blocks";
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +115,12 @@ export default async function AdminEditShopPage({
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="default">
+              <Link href={`/admin/shops/${shop.id}/menu`}>
+                <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
+                <span>Manage catalogue</span>
+              </Link>
+            </Button>
             {pubMeta.isPubliclyDiscoverable && (
               <Button asChild size="sm" variant="outline">
                 <Link

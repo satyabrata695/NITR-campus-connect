@@ -919,6 +919,7 @@ export const getAdminShopAuditHistory = cache(
       "shop_unpublished",
       "shop_archived",
       "shop_restored",
+      "catalog_updated",
     ];
     const eventFilter =
       params.eventType && validTypes.includes(params.eventType)

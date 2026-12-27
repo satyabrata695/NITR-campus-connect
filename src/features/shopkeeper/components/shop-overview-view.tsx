@@ -354,7 +354,7 @@ export function ShopOverviewView({
         </Card>
       </div>
 
-      {/* Catalogue summary & read-only preview */}
+      {/* Catalogue summary & management shortcut */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -367,15 +367,22 @@ export function ShopOverviewView({
                 <span>{formatCatalogModeLabel(shop.catalogMode)} summary</span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Read-only preview of your current catalogue. Adding, editing,
-                pricing, and availability controls launch in Steps 21, 22 &amp;
-                25.
+                Manage categories, items, INR prices, photographs, and archive
+                status from the catalogue workspace.
               </CardDescription>
             </div>
-            <Badge variant="secondary">
-              {shop.metrics.totalItems}{" "}
-              {shop.metrics.totalItems === 1 ? "item" : "items"}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary">
+                {shop.metrics.totalItems}{" "}
+                {shop.metrics.totalItems === 1 ? "item" : "items"}
+              </Badge>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/shopkeeper/shops/${shop.shopId}/menu`}>
+                  <span>Manage catalogue</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -395,7 +402,14 @@ export function ShopOverviewView({
                 <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
               }
               title="No catalogue items yet"
-              description="Once menu and product management launches in Step 21, you will be able to add items and prices here."
+              description="Add categories, items, INR prices, and photos from your catalogue workspace."
+              action={
+                <Button asChild size="sm">
+                  <Link href={`/shopkeeper/shops/${shop.shopId}/menu`}>
+                    Open catalogue manager
+                  </Link>
+                </Button>
+              }
             />
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2">

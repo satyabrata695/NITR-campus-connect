@@ -326,7 +326,7 @@ export async function shopkeeperUpdateShopInfoCore(
         contact_phone: string | null;
         contact_email: string | null;
         contact_note: string | null;
-        price_range: "budget" | "moderate" | "premium" | null;
+        price_range: "budget" | "moderate" | "higher" | null;
       };
       categoryIds: string[];
     }) => Promise<{ error?: { code?: string; message?: string } | null }>;

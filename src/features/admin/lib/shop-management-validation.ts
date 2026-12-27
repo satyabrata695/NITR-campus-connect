@@ -5,13 +5,11 @@ export const SHOP_TYPE_VALUES = [
   "cafe-canteen",
   "retail-store",
   "print-stationery",
-  "grocery-daily-needs",
   "repair-service",
-  "campus-service",
 ] as const;
 
 export const CATALOG_MODE_VALUES = ["menu", "products", "services"] as const;
-export const PRICE_RANGE_VALUES = ["budget", "moderate", "premium"] as const;
+export const PRICE_RANGE_VALUES = ["budget", "moderate", "higher"] as const;
 export const INITIAL_VERIFICATION_VALUES = [
   "unverified",
   "pending",
@@ -36,6 +34,7 @@ export const SHOP_ADMIN_EVENT_TYPES = [
   "shop_unpublished",
   "shop_archived",
   "shop_restored",
+  "catalog_updated",
 ] as const;
 
 export type ShopLifecycleAction = (typeof SHOP_LIFECYCLE_ACTIONS)[number];
@@ -49,9 +48,7 @@ export const SHOP_TYPE_OPTIONS: ReadonlyArray<{
   { value: "cafe-canteen", label: "Café / Canteen" },
   { value: "retail-store", label: "Retail Store" },
   { value: "print-stationery", label: "Printing & Stationery" },
-  { value: "grocery-daily-needs", label: "Grocery & Daily Needs" },
-  { value: "repair-service", label: "Repair Service" },
-  { value: "campus-service", label: "Campus Service" },
+  { value: "repair-service", label: "Repair & Campus Service" },
 ];
 
 export const CATALOG_MODE_OPTIONS: ReadonlyArray<{
@@ -70,7 +67,7 @@ export const PRICE_RANGE_OPTIONS: ReadonlyArray<{
   { value: "", label: "Not specified" },
   { value: "budget", label: "Budget (₹)" },
   { value: "moderate", label: "Moderate (₹₹)" },
-  { value: "premium", label: "Higher range (₹₹₹)" },
+  { value: "higher", label: "Higher range (₹₹₹)" },
 ];
 
 const UUID_REGEX =
@@ -273,6 +270,8 @@ export function getShopAdminEventMeta(eventType: string): {
       return { label: "Shop archived", variant: "destructive" };
     case "shop_restored":
       return { label: "Restored to draft", variant: "info" };
+    case "catalog_updated":
+      return { label: "Catalogue updated", variant: "info" };
     default:
       return { label: eventType, variant: "secondary" };
   }

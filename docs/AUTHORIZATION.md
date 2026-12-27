@@ -134,3 +134,16 @@ at the database mutation level before real management features launch.
 > shopkeeper-permitted business fields (excluding `slug`, `shop_type`,
 > `catalog_mode`, `publication_status`, `verification_status`, and `is_featured`).
 > See [STEP_20_REPORT.md](STEP_20_REPORT.md).
+>
+> **Step 21 Update**: Catalogue management routes (`/shopkeeper/shops/[shopId]/menu`
+> guarded by `requireShopAccess(shopId)` and `/admin/shops/[shopId]/menu` guarded by
+> `requirePermission("catalog:manage-any")`) and Server Actions (`src/features/catalog/catalog-actions.ts`)
+> enforce `canManageShop(context, shopId, "catalog:manage-assigned")` plus RLS on
+> `catalog_categories`, `catalog_items`, and `shop_media`. Migration
+> `20261220000900_catalogue_management.sql` revokes `DELETE` and `UPDATE (shop_id)`
+> on `catalog_categories` and `catalog_items`, guards category archiving against
+> active items at the DB layer, and atomically records all active administrator
+> catalogue category, item, and item-photo mutations in `public.shop_admin_events`
+> via `AFTER` triggers (`campus_private.audit_admin_catalog_*`) with zero bypass
+> paths. See [CATALOGUE_MANAGEMENT.md](CATALOGUE_MANAGEMENT.md)
+> and [STEP_21_REPORT.md](STEP_21_REPORT.md).

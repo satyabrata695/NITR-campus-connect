@@ -55,7 +55,6 @@ interface ShopkeeperDashboardShellProps {
 }
 
 const UPCOMING_NAV_MODULES = [
-  { label: "Menu & Products", icon: UtensilsCrossed, step: "Step 21" },
   { label: "Prices", icon: Tag, step: "Step 22" },
   { label: "Opening Hours", icon: Clock, step: "Step 23" },
   { label: "Live Status", icon: Radio, step: "Step 24" },
@@ -85,6 +84,9 @@ export function ShopkeeperDashboardShell({
   const isOnInfoRoute = Boolean(
     matchedShopId && pathname.endsWith("/info")
   );
+  const isOnMenuRoute = Boolean(
+    matchedShopId && pathname.endsWith("/menu")
+  );
 
   function handleSwitchShop(nextShopId: string) {
     if (!nextShopId || !shops.some((s) => s.shopId === nextShopId)) return;
@@ -93,7 +95,9 @@ export function ShopkeeperDashboardShell({
       ? `/shopkeeper/shops/${nextShopId}/media`
       : isOnInfoRoute
         ? `/shopkeeper/shops/${nextShopId}/info`
-        : `/shopkeeper/shops/${nextShopId}`;
+        : isOnMenuRoute
+          ? `/shopkeeper/shops/${nextShopId}/menu`
+          : `/shopkeeper/shops/${nextShopId}`;
     router.push(target);
   }
 
@@ -119,6 +123,12 @@ export function ShopkeeperDashboardShell({
           href: `/shopkeeper/shops/${activeShop.shopId}/info`,
           icon: Info,
           active: pathname === `/shopkeeper/shops/${activeShop.shopId}/info`,
+        },
+        {
+          label: "Menu & Catalogue",
+          href: `/shopkeeper/shops/${activeShop.shopId}/menu`,
+          icon: UtensilsCrossed,
+          active: pathname === `/shopkeeper/shops/${activeShop.shopId}/menu`,
         },
         {
           label: "Photos & Gallery",
