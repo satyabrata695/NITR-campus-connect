@@ -147,3 +147,17 @@ at the database mutation level before real management features launch.
 > via `AFTER` triggers (`campus_private.audit_admin_catalog_*`) with zero bypass
 > paths. See [CATALOGUE_MANAGEMENT.md](CATALOGUE_MANAGEMENT.md)
 > and [STEP_21_REPORT.md](STEP_21_REPORT.md).
+>
+> **Step 22 Update**: Dedicated pricing routes (`/shopkeeper/shops/[shopId]/pricing`
+> guarded by `requireShopAccess(shopId)` and `/admin/shops/[shopId]/pricing` guarded
+> by `requirePermission("catalog:manage-any")`) and Server Actions
+> (`src/features/pricing/pricing-actions.ts`) enforce `canManageShop(context, shopId, "catalog:manage-assigned")`
+> plus database-level `campus_private.manage_shop(target_shop)` inside
+> `update_catalog_item_price` and `bulk_update_catalog_prices`. Migration
+> `20261220001000_price_management_and_history.sql` protects `public.catalog_price_history`
+> with `RLS` + `FORCE RLS`, `SELECT`-only access for authorized shop managers/admins,
+> and zero client `INSERT`/`UPDATE`/`DELETE` privileges. Cross-shop items mixed
+> into a bulk batch fail atomically (`42501`), archived shops/items block writes
+> (`23514`), and active admin price edits are recorded atomically in both
+> `catalog_price_history` and `shop_admin_events`. See [PRICE_MANAGEMENT.md](PRICE_MANAGEMENT.md)
+> and [STEP_22_REPORT.md](STEP_22_REPORT.md).

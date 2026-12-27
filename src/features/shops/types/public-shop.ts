@@ -160,6 +160,7 @@ export interface PublicCatalogItem {
   dietaryType: DbDietaryType | null;
   isFeatured: boolean;
   sortOrder: number;
+  priceUpdatedAt?: string | null;
   image: {
     url: string | null;
     altText: string;

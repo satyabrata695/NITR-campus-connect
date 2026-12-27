@@ -55,7 +55,6 @@ interface ShopkeeperDashboardShellProps {
 }
 
 const UPCOMING_NAV_MODULES = [
-  { label: "Prices", icon: Tag, step: "Step 22" },
   { label: "Opening Hours", icon: Clock, step: "Step 23" },
   { label: "Live Status", icon: Radio, step: "Step 24" },
   { label: "Item Availability", icon: PackageCheck, step: "Step 25" },
@@ -87,6 +86,9 @@ export function ShopkeeperDashboardShell({
   const isOnMenuRoute = Boolean(
     matchedShopId && pathname.endsWith("/menu")
   );
+  const isOnPricingRoute = Boolean(
+    matchedShopId && pathname.endsWith("/pricing")
+  );
 
   function handleSwitchShop(nextShopId: string) {
     if (!nextShopId || !shops.some((s) => s.shopId === nextShopId)) return;
@@ -97,7 +99,9 @@ export function ShopkeeperDashboardShell({
         ? `/shopkeeper/shops/${nextShopId}/info`
         : isOnMenuRoute
           ? `/shopkeeper/shops/${nextShopId}/menu`
-          : `/shopkeeper/shops/${nextShopId}`;
+          : isOnPricingRoute
+            ? `/shopkeeper/shops/${nextShopId}/pricing`
+            : `/shopkeeper/shops/${nextShopId}`;
     router.push(target);
   }
 
@@ -129,6 +133,12 @@ export function ShopkeeperDashboardShell({
           href: `/shopkeeper/shops/${activeShop.shopId}/menu`,
           icon: UtensilsCrossed,
           active: pathname === `/shopkeeper/shops/${activeShop.shopId}/menu`,
+        },
+        {
+          label: "Prices & Discounts",
+          href: `/shopkeeper/shops/${activeShop.shopId}/pricing`,
+          icon: Tag,
+          active: pathname === `/shopkeeper/shops/${activeShop.shopId}/pricing`,
         },
         {
           label: "Photos & Gallery",

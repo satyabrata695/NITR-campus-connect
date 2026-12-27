@@ -106,6 +106,7 @@ export type Database = {
           name: string
           original_price: number | null
           price: number | null
+          price_updated_at: string | null
           shop_id: string
           sort_order: number
           unit: string | null
@@ -127,6 +128,7 @@ export type Database = {
           name: string
           original_price?: number | null
           price?: number | null
+          price_updated_at?: string | null
           shop_id: string
           sort_order?: number
           unit?: string | null
@@ -147,6 +149,7 @@ export type Database = {
           name?: string
           original_price?: number | null
           price?: number | null
+          price_updated_at?: string | null
           shop_id?: string
           sort_order?: number
           unit?: string | null
@@ -162,6 +165,86 @@ export type Database = {
           },
           {
             foreignKeyName: "catalog_items_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_price_history: {
+        Row: {
+          catalog_item_id: string
+          change_source: string
+          changed_by: string | null
+          created_at: string
+          currency: string
+          id: string
+          new_discounted_price: number | null
+          new_price: number | null
+          new_regular_price: number | null
+          new_unit: string | null
+          previous_discounted_price: number | null
+          previous_price: number | null
+          previous_regular_price: number | null
+          previous_unit: string | null
+          reason: string | null
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_item_id: string
+          change_source?: string
+          changed_by?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          new_discounted_price?: number | null
+          new_price?: number | null
+          new_regular_price?: number | null
+          new_unit?: string | null
+          previous_discounted_price?: number | null
+          previous_price?: number | null
+          previous_regular_price?: number | null
+          previous_unit?: string | null
+          reason?: string | null
+          shop_id: string
+        }
+        Update: {
+          catalog_item_id?: string
+          change_source?: string
+          changed_by?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          new_discounted_price?: number | null
+          new_price?: number | null
+          new_regular_price?: number | null
+          new_unit?: string | null
+          previous_discounted_price?: number | null
+          previous_price?: number | null
+          previous_regular_price?: number | null
+          previous_unit?: string | null
+          reason?: string | null
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_price_history_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_price_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_price_history_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
@@ -1113,6 +1196,16 @@ export type Database = {
         }
         Returns: Json
       }
+      bulk_update_catalog_prices: {
+        Args: {
+          amount: number
+          change_reason?: string | null
+          operation: string
+          target_items: Json
+          target_shop: string
+        }
+        Returns: Json
+      }
       current_authorization: { Args: Record<PropertyKey, never>; Returns: Json }
       has_active_shopkeeper_invitation: {
         Args: Record<PropertyKey, never>
@@ -1125,6 +1218,18 @@ export type Database = {
       set_shop_cover_image: {
         Args: { target_media: string; target_shop: string }
         Returns: boolean
+      }
+      update_catalog_item_price: {
+        Args: {
+          change_reason?: string | null
+          expected_updated_at?: string | null
+          new_discounted_price?: number | null
+          new_regular_price: number | null
+          new_unit?: string | null
+          target_item: string
+          target_shop: string
+        }
+        Returns: Json
       }
     }
     Enums: {

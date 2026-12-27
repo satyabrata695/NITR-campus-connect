@@ -22,8 +22,10 @@ function revalidateCataloguePaths(shopId: string) {
   revalidatePath("/shopkeeper/shops");
   revalidatePath(`/shopkeeper/shops/${shopId}`);
   revalidatePath(`/shopkeeper/shops/${shopId}/menu`);
+  revalidatePath(`/shopkeeper/shops/${shopId}/pricing`);
   revalidatePath(`/admin/shops/${shopId}/edit`);
   revalidatePath(`/admin/shops/${shopId}/menu`);
+  revalidatePath(`/admin/shops/${shopId}/pricing`);
   revalidatePath("/admin/activity");
 }
 
@@ -106,9 +108,33 @@ export async function updateCatalogItemAction(formData: FormData) {
     ...baseDeps,
     updateItem: async (shopId, itemId, fields) => {
       const client = await createSupabaseServerClient();
+      // Preserve an active discount unless the updated price invalidates it.
+      const existingRes = await client
+        .from("catalog_items")
+        .select("price, original_price")
+        .eq("id", itemId)
+        .eq("shop_id", shopId)
+        .maybeSingle();
+
+      const existing = existingRes.data as {
+        price: number | null;
+        original_price: number | null;
+      } | null;
+
+      const patch: Record<string, unknown> = { ...fields };
+      if (existing && existing.original_price !== null) {
+        const invalidatesDiscount =
+          fields.price === null ||
+          fields.price <= 0 ||
+          fields.price >= existing.original_price;
+        if (invalidatesDiscount) {
+          patch.original_price = null;
+        }
+      }
+
       const res = await client
         .from("catalog_items")
-        .update(fields as never)
+        .update(patch as never)
         .eq("id", itemId)
         .eq("shop_id", shopId)
         .select("id")

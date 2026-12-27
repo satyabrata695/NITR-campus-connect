@@ -21,6 +21,7 @@ export function PriceDisplay({
   currency = "INR",
   unit,
   enquiryLabel = "Price on enquiry",
+  showSavings = false,
   size = "md",
   className,
 }: {
@@ -29,6 +30,7 @@ export function PriceDisplay({
   currency?: string;
   unit?: string | null;
   enquiryLabel?: string;
+  showSavings?: boolean;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -54,23 +56,44 @@ export function PriceDisplay({
   }
 
   const formatted = formatMoney(amount, currency);
-  const formattedOriginal =
+  const hasValidDiscount =
     originalAmount !== null &&
     originalAmount !== undefined &&
     Number.isFinite(originalAmount) &&
-    originalAmount > amount
-      ? formatMoney(originalAmount, currency)
+    amount > 0 &&
+    originalAmount > amount;
+
+  const formattedOriginal = hasValidDiscount
+    ? formatMoney(originalAmount, currency)
+    : null;
+
+  const savingsPaise = hasValidDiscount
+    ? Math.round(originalAmount * 100) - Math.round(amount * 100)
+    : 0;
+  const savingsLabel =
+    showSavings && hasValidDiscount && savingsPaise > 0
+      ? `Save ${formatMoney(savingsPaise / 100, currency)} · ${Math.max(
+          1,
+          Math.round((savingsPaise / Math.round(originalAmount * 100)) * 100)
+        )}% off`
       : null;
+
+  const isFree = amount === 0 && !hasValidDiscount;
 
   return (
     <span
       className={cn(
-        "inline-flex items-baseline gap-1.5 font-mono font-semibold tabular-nums text-foreground",
+        "inline-flex flex-wrap items-baseline gap-1.5 font-mono font-semibold tabular-nums text-foreground",
         sizeClasses,
         className
       )}
     >
       <span>{formatted}</span>
+      {isFree ? (
+        <span className="rounded-full bg-secondary px-2 py-0.5 font-sans text-[11px] font-medium text-secondary-foreground">
+          Free
+        </span>
+      ) : null}
       {formattedOriginal ? (
         <span className="text-xs font-normal text-muted-foreground line-through">
           {formattedOriginal}
@@ -79,6 +102,11 @@ export function PriceDisplay({
       {unit ? (
         <span className="font-sans text-xs font-normal text-muted-foreground">
           / {unit}
+        </span>
+      ) : null}
+      {savingsLabel ? (
+        <span className="rounded-full border border-status-open-border bg-status-open-bg px-2 py-0.5 font-sans text-[11px] font-medium text-status-open">
+          {savingsLabel}
         </span>
       ) : null}
     </span>

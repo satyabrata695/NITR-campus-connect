@@ -69,6 +69,18 @@ const CATALOG_COPY: Record<
   },
 };
 
+function formatPriceUpdatedIst(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(parsed);
+}
+
 function DietaryIndicator({ dietary }: { dietary: DbDietaryType }) {
   const styles: Record<
     DbDietaryType,
@@ -365,18 +377,26 @@ export function PublicShopCatalogSection({
                           ) : null}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                          <PriceDisplay
-                            amount={item.price}
-                            originalAmount={item.originalPrice}
-                            currency={item.currency}
-                            unit={item.unit}
-                            size="md"
-                          />
-                          {isUnavailable ? (
-                            <span className="text-[11px] font-medium text-muted-foreground">
-                              Currently unavailable
-                            </span>
+                        <div className="space-y-1.5 border-t border-border/70 pt-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <PriceDisplay
+                              amount={item.price}
+                              originalAmount={item.originalPrice}
+                              currency={item.currency}
+                              unit={item.unit}
+                              showSavings
+                              size="md"
+                            />
+                            {isUnavailable ? (
+                              <span className="text-[11px] font-medium text-muted-foreground">
+                                Currently unavailable
+                              </span>
+                            ) : null}
+                          </div>
+                          {item.priceUpdatedAt ? (
+                            <p className="text-[11px] text-muted-foreground">
+                              Price updated {formatPriceUpdatedIst(item.priceUpdatedAt)}
+                            </p>
                           ) : null}
                         </div>
                       </CardContent>

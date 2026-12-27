@@ -10,6 +10,7 @@ import {
   MapPin,
   Megaphone,
   Phone,
+  Tag,
   UtensilsCrossed,
 } from "lucide-react";
 import { EmptyState } from "@/components/layout/state-blocks";
@@ -371,11 +372,17 @@ export function ShopOverviewView({
                 status from the catalogue workspace.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">
                 {shop.metrics.totalItems}{" "}
                 {shop.metrics.totalItems === 1 ? "item" : "items"}
               </Badge>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/shopkeeper/shops/${shop.shopId}/pricing`}>
+                  <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Manage prices</span>
+                </Link>
+              </Button>
               <Button asChild size="sm" variant="outline">
                 <Link href={`/shopkeeper/shops/${shop.shopId}/menu`}>
                   <span>Manage catalogue</span>

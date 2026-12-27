@@ -557,3 +557,32 @@ alongside migration `supabase/migrations/20261220000900_catalogue_management.sql
   `public.shop_admin_events`), and real public `/shops/[slug]` rendering with
   `"Menu or product information has not been added yet."` empty state. See
   [CATALOGUE_MANAGEMENT.md](CATALOGUE_MANAGEMENT.md) and [STEP_21_REPORT.md](STEP_21_REPORT.md).
+
+## 24. Step 22 advanced price management and price history
+
+Dedicated per-shop price management, discount controls, atomic bulk price
+updates, and append-only price history were added alongside migration
+`supabase/migrations/20261220001000_price_management_and_history.sql`
+(local-only pending explicit user approval before production application):
+
+- **Pricing feature module**: `src/features/pricing/` provides exact paise-based
+  INR validation and bulk preview arithmetic (`pricing-validation.ts`), pure
+  testable authorization cores (`pricing-cores.ts`), RLS-scoped server loaders
+  (`pricing-server.ts`), RPC-backed Server Actions (`pricing-actions.ts`), and
+  responsive management UI (`PricingWorkspace`, `PriceEditDialog`,
+  `BulkPriceDialog`, `PriceHistoryDialog` with inline SVG price trend chart)
+  styled with the Warm Cream, Golden Caramel, and Dark Espresso palette.
+- **Active routes & navigation**: Promoted `/shopkeeper/shops/[shopId]/pricing`
+  from `Soon` to active workspace navigation in `ShopkeeperDashboardShell`
+  (preserving `/pricing` on shop switch), added overview shortcut, and added
+  `/admin/shops/[shopId]/pricing` linked from `/admin/shops/[shopId]/edit`.
+- **Atomic history, concurrency & public display**: Added `catalog_items.price_updated_at`,
+  tightened `catalog_items_valid_discount_check`, created immutable RLS-protected
+  `public.catalog_price_history` populated atomically by `AFTER INSERT OR UPDATE`
+  triggers across single RPC, bulk RPC, catalogue editor, and direct API updates,
+  enforced optimistic concurrency (`40001`) + full bulk rollback, and updated
+  public `/shops/[slug]` (`PriceDisplay` + `PublicShopCatalogSection`) to display
+  discounted prices, savings badges, `₹0 · Free` vs `Price on enquiry`, and
+  confirmed `price_updated_at` timestamps without leaking private history or
+  internal reasons. See [PRICE_MANAGEMENT.md](PRICE_MANAGEMENT.md) and
+  [STEP_22_REPORT.md](STEP_22_REPORT.md).

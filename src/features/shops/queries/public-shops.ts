@@ -141,6 +141,7 @@ type CatalogItemDetailDbRow = Pick<
   | "dietary_type"
   | "is_featured"
   | "sort_order"
+  | "price_updated_at"
 >;
 
 type CatalogCategoryDetailDbRow = Pick<
@@ -1058,7 +1059,7 @@ async function fetchPublicShopBySlug(
       client
         .from("catalog_items")
         .select(
-          "id, catalog_category_id, name, description, item_type, price, original_price, currency, unit, availability_status, dietary_type, is_featured, sort_order"
+          "id, catalog_category_id, name, description, item_type, price, original_price, currency, unit, availability_status, dietary_type, is_featured, sort_order, price_updated_at"
         )
         .eq("shop_id", shop.id)
         .eq("is_active", true)
@@ -1213,6 +1214,7 @@ async function fetchPublicShopBySlug(
       dietaryType: item.dietary_type,
       isFeatured: item.is_featured,
       sortOrder: item.sort_order,
+      priceUpdatedAt: item.price_updated_at,
       image: itemImageMap.get(item.id) ?? null,
     }));
 

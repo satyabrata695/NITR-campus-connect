@@ -5,6 +5,7 @@ import {
   ExternalLink,
   History,
   ShieldCheck,
+  Tag,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
@@ -119,6 +120,12 @@ export default async function AdminEditShopPage({
               <Link href={`/admin/shops/${shop.id}/menu`}>
                 <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
                 <span>Manage catalogue</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/shops/${shop.id}/pricing`}>
+                <Tag className="h-4 w-4" aria-hidden="true" />
+                <span>Manage pricing</span>
               </Link>
             </Button>
             {pubMeta.isPubliclyDiscoverable && (
