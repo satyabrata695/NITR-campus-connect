@@ -2,8 +2,8 @@
 
 **Project:** NITR Campus Connect  
 **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`)  
-**Linked Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (migration **not** yet applied — awaiting explicit approval)  
-**Production Website:** `https://campus-connect-teal-eta.vercel.app` (Step 23 **not** yet committed/pushed — awaiting explicit approval)
+**Linked Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (**13/13 migrations synchronized**)  
+**Production Website:** `https://campus-connect-teal-eta.vercel.app` (deployed from `origin/main` commit `c62542c`, Vercel deployment `HyTMGyjusXSyRZFQQt8DncV9YP4f`)
 
 ---
 
@@ -15,7 +15,7 @@ Step 23 implements and locally verifies a complete **Opening Hours & Special Sch
 
 ## 2. Implemented Scope
 
-### 2.1 Forward-Only Database Migration (Verified Locally — Pending Production Approval)
+### 2.1 Forward-Only Database Migration (Applied & Verified on Production `ngfnzvtzlwimpspfsjzi`)
 - **File:** `supabase/migrations/20261220001100_opening_hours_management.sql`
 - Reuses existing `public.shop_business_hours`, `public.shop_hours_exceptions`, `campus_private.weekly_span`, and GiST exclusion constraints (`business_hours_no_overlap`, `hours_exceptions_no_overlap`) without deleting any existing schedules.
 - **`public.shops.schedule_updated_at`** (`timestamptz`, nullable): Server-managed timestamp (`SELECT`-only for `anon`/`authenticated`, zero client `INSERT`/`UPDATE` privileges) stamped atomically on every schedule change and used for optimistic concurrency protection (`40001`). Never fabricated for shops without recorded schedule updates.
@@ -71,8 +71,23 @@ Step 23 implements and locally verifies a complete **Opening Hours & Special Sch
 
 ---
 
-## 4. Remaining Limitations & Production Handoff
+## 4. Production Deployment & Live Verification Results
 
-1. **Production Migration & Push Pending Explicit Approval**: `supabase/migrations/20261220001100_opening_hours_management.sql` has **not** been applied to linked production Supabase project `ngfnzvtzlwimpspfsjzi`, and Step 23 changes have **not** been committed or pushed to `origin/main` (`https://github.com/satyabrata695/NITR-campus-connect.git`).
-2. **Ongoing Dependency Advisory (Documented Hold)**: The previously documented transitive `next@15.5.31` / `postcss@8.4.31` advisory remains unchanged because remediation requires a major upgrade to `next@16` (deferred without explicit approval).
-3. **Deferred Roadmap Features**: Manual live open/closed controls (Step 24), dedicated item availability workspace (Step 25), announcements & offers (Step 26), Realtime subscriptions (Step 27), and food ordering/payments remain intentionally out of scope for Step 23.
+| Production Check | Result | Verified Evidence |
+| --- | --- | --- |
+| **Linked Project & Dry Run** | **PASS** | Confirmed linked project `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`); `npx supabase db push --remote --dry-run` confirmed only `20261220001100_opening_hours_management.sql` was pending. |
+| **Pre-Migration Compatibility** | **PASS** | Read-only production check confirmed `bad_notes = 0` and `bad_reasons = 0` before applying length constraints. |
+| **Production Migration Sync** | **PASS (13/13)** | Applied `20261220001100_opening_hours_management.sql` via `npx supabase db push --remote --yes`; `npx supabase migration list --remote` confirmed all 13 migrations (`20261220000100`–`20261220001100`) synchronized. |
+| **18-Table RLS & Private Storage** | **PASS (18/18)** | Read-only SQL catalog audit confirmed `total_public_tables = 18`, `rls_and_force_rls = 18`, and `campus-images` bucket `public = false`. |
+| **Privileges, Triggers, Audit & RPC Security** | **PASS** | Verified `shops.schedule_updated_at` (`authenticated SELECT = true`, `INSERT`/`UPDATE = false`), `shop_business_hours.shop_id` & `shop_hours_exceptions.shop_id` (`UPDATE = false`), all triggers active (`guard_write`, `after_mutation`, `touch_updated_at`), `shop_admin_events_event_type_check` includes `'schedule_updated'`, and all 3 RPCs (`replace_shop_weekly_hours`, `upsert_shop_hours_exception_range`, `delete_shop_hours_exception_date`) are `owner = postgres`, `SECURITY DEFINER`, `search_path = pg_catalog`, `anon EXECUTE = false`, `authenticated EXECUTE = true`. |
+| **Existing Production Data Intact** | **PASS** | Baseline counts identical before and after migration (`profiles = 3`, `shops = 1`, `shopkeeper_assignments = 1`, `catalog_categories = 0`, `catalog_items = 0`, `catalog_price_history = 0`, `shop_business_hours = 0`, `shop_hours_exceptions = 0`, `storage.objects = 0`); zero temporary production fixtures created. |
+| **GitHub & Vercel Deployment** | **PASS** | Committed `c62542c` and pushed to `origin/main` (`https://github.com/satyabrata695/NITR-campus-connect.git`); GitHub status confirmed Vercel deployment `HyTMGyjusXSyRZFQQt8DncV9YP4f` reached `state: success` (`Deployment has completed`). |
+| **Live Endpoints & Protected Routes** | **PASS** | `GET /api/health/supabase` returned `200` (`"status": "connected"`), public routes (`/`, `/shops`, `/categories`) returned `200`, and unauthenticated requests to `/shopkeeper/shops/[id]/hours` and `/admin/shops/[id]/hours` redirected (`307`) to `/login`. |
+| **Live Warm Caramel & Liquid Pour UI** | **PASS** | Live Chrome audit on `https://campus-connect-teal-eta.vercel.app` confirmed Warm Cream (`rgb(243, 233, 215)`), Dark Espresso (`rgb(44, 25, 14)`), Deep Coffee dark mode (`rgb(32, 20, 14)`), Manrope + Bodoni Moda Italic + Inter typography, proportion-locked NITR emblem watermark (`1.036` vs `1.037`), multi-layer liquid pour SVG waves, zero console errors, and zero horizontal overflow. |
+
+---
+
+## 5. Remaining Limitations & Carry-Forward Notes
+
+1. **Ongoing Dependency Advisory (Documented Hold)**: The previously documented transitive `next@15.5.31` / `postcss@8.4.31` advisory remains unchanged because remediation requires a major upgrade to `next@16` (deferred without explicit approval).
+2. **Deferred Roadmap Features**: Manual live open/closed controls (Step 24), dedicated item availability workspace (Step 25), announcements & offers (Step 26), Realtime subscriptions (Step 27), and food ordering/payments remain intentionally out of scope for Step 23.

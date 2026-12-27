@@ -592,7 +592,7 @@ updates, and append-only price history were added alongside migration
 Complete weekly opening hours, overnight/24-hour scheduling, dated holiday &
 special-schedule overrides, and extended Asia/Kolkata (IST) status calculation
 were added alongside migration `supabase/migrations/20261220001100_opening_hours_management.sql`
-(local-only pending explicit user approval before production application):
+(applied and verified on production `ngfnzvtzlwimpspfsjzi`):
 
 - **Opening hours feature module**: `src/features/hours/` provides 7-day
   wraparound overlap validation & copy helpers (`hours-validation.ts`), pure
