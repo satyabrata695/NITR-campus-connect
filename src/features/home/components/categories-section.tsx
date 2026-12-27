@@ -15,6 +15,7 @@ import {
 import { PageContainer } from "@/components/layout/page-container";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { EmptyState, ErrorState } from "@/components/layout/state-blocks";
+import { PourReveal } from "@/components/motion/pour-scroll";
 import { CategoryCard } from "@/components/shared/campus-cards";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_ROUTES } from "@/config/routes";
@@ -56,21 +57,25 @@ export function CategoriesSection({
   errorMessage,
 }: CategoriesSectionProps) {
   return (
-    <section className="py-12 sm:py-16">
+    <section className="bg-background py-12 sm:py-16">
       <PageContainer className="space-y-8">
-        <SectionHeading
-          eyebrow="Quick Discovery"
-          title="Explore Your Campus"
-          description="Browse active campus shop categories with live published listing counts."
-          action={
-            <Button asChild variant="outline" size="sm">
-              <Link href={PUBLIC_ROUTES.CATEGORIES}>
-                All Categories
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          }
-        />
+        <PourReveal>
+          <SectionHeading
+            editorial
+            eyebrow="Quick Discovery"
+            title="Explore Your"
+            italicAccent="Campus"
+            description="Browse active campus shop categories with live published listing counts."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={PUBLIC_ROUTES.CATEGORIES}>
+                  All Categories
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            }
+          />
+        </PourReveal>
 
         {errorMessage ? (
           <ErrorState
@@ -90,20 +95,21 @@ export function CategoriesSection({
           />
         ) : (
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`${PUBLIC_ROUTES.SHOPS}?category=${encodeURIComponent(category.slug)}`}
-                className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <CategoryCard
-                  title={category.name}
-                  description={category.description ?? undefined}
-                  countLabel={`${category.publishedShopCount} ${category.publishedShopCount === 1 ? "shop" : "shops"}`}
-                  icon={renderCategoryIcon(category.iconKey)}
-                  className="h-full"
-                />
-              </Link>
+            {categories.map((category, idx) => (
+              <PourReveal key={category.id} delayMs={Math.min(idx * 45, 270)}>
+                <Link
+                  href={`${PUBLIC_ROUTES.SHOPS}?category=${encodeURIComponent(category.slug)}`}
+                  className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <CategoryCard
+                    title={category.name}
+                    description={category.description ?? undefined}
+                    countLabel={`${category.publishedShopCount} ${category.publishedShopCount === 1 ? "shop" : "shops"}`}
+                    icon={renderCategoryIcon(category.iconKey)}
+                    className="h-full"
+                  />
+                </Link>
+              </PourReveal>
             ))}
           </div>
         )}

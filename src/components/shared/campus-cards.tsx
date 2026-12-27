@@ -69,7 +69,7 @@ export function ShopCard({
   return (
     <Card
       className={cn(
-        "group flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md",
+        "group flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-md",
         className
       )}
     >
@@ -199,11 +199,11 @@ export function CategoryCard({
   return (
     <div
       className={cn(
-        "group flex items-start gap-3.5 rounded-lg border border-border bg-card p-4 shadow-xs transition-all duration-150 hover:border-primary/40 hover:bg-muted/35",
+        "group flex items-start gap-3.5 rounded-xl border border-border bg-card p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/65 hover:shadow-sm",
         className
       )}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary transition-all duration-200 group-hover:scale-105 group-hover:bg-primary group-hover:text-primary-foreground">
         {icon}
       </span>
       <div className="min-w-0 flex-1">

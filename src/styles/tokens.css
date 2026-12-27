@@ -2,42 +2,58 @@
  * =============================================================================
  * NITR Campus Connect — Design System Tokens
  *
- * Palette identity: NIT Rourkela Forest Green, Warm Parchment, Charcoal Ink,
- * and Laterite Terracotta accents. Designed for high contrast, mobile legibility,
- * and seamless dark-mode support via `.dark`.
+ * Palette identity: Warm Cream (#F3E9D7), Golden Caramel (#C47B32),
+ * Burnt Amber (#92501F), Dark Espresso (#2C190E), Honey Gold (#E6AE60),
+ * Deep Coffee (#20140E), and Warm White (#FFFCF5).
+ * Conventional green, red, and amber semantic status colours are preserved.
  * =============================================================================
  */
 
 :root {
   /* --- Core Surface & Ink Tokens --- */
-  --background: #faf8f4;
-  --foreground: #191c1a;
+  --background: #f3e9d7;
+  --foreground: #2c190e;
 
-  --card: #ffffff;
-  --card-foreground: #191c1a;
+  --card: #fffcf5;
+  --card-foreground: #2c190e;
 
-  --popover: #ffffff;
-  --popover-foreground: #191c1a;
+  --popover: #fffcf5;
+  --popover-foreground: #2c190e;
 
   /* --- Brand & Action Tokens --- */
-  --primary: #1b4332;
-  --primary-foreground: #faf8f4;
+  --primary: #92501f;
+  --primary-foreground: #fffcf5;
 
-  --secondary: #ece8df;
-  --secondary-foreground: #222924;
+  --secondary: #eadac0;
+  --secondary-foreground: #2c190e;
 
-  --accent: #c2592b;
-  --accent-foreground: #ffffff;
+  --accent: #e6ae60;
+  --accent-foreground: #2c190e;
 
-  --muted: #f2efe9;
-  --muted-foreground: #58615b;
+  --accent-ink: #92501f;
+
+  --muted: #ebe0cc;
+  --muted-foreground: #634a38;
+
+  /* --- Caramel Liquid & Surface Tokens --- */
+  --brand-cream: #f3e9d7;
+  --brand-warm-white: #fffcf5;
+  --brand-caramel: #c47b32;
+  --brand-amber: #92501f;
+  --brand-espresso: #2c190e;
+  --brand-coffee: #20140e;
+  --brand-honey: #e6ae60;
+  --pour-surface-soft: #eadcc4;
+  --pour-surface-warm: #f8f1e4;
+  --pour-crest-top: #d89444;
+  --pour-crest-base: #c47b32;
 
   /* --- Structural Tokens --- */
-  --border: #e3ded4;
-  --input: #d5cfc3;
-  --ring: #1b4332;
+  --border: #dfd0b8;
+  --input: #d1bea0;
+  --ring: #92501f;
 
-  /* --- Semantic Feedback Tokens --- */
+  /* --- Semantic Feedback Tokens (Preserved Conventional Hues) --- */
   --success: #1b7a4e;
   --success-foreground: #ffffff;
   --success-subtle: #e7f5ed;
@@ -63,9 +79,9 @@
   --status-open-bg: #e7f5ed;
   --status-open-border: #b6e2ca;
 
-  --status-closed: #5d6460;
-  --status-closed-bg: #efede7;
-  --status-closed-border: #d8d4ca;
+  --status-closed: #5f5249;
+  --status-closed-bg: #ede5d8;
+  --status-closed-border: #d8cbb8;
 
   --status-unavailable: #a15c07;
   --status-unavailable-bg: #fdf3e1;
@@ -75,9 +91,9 @@
   --status-new-bg: #e8f3f7;
   --status-new-border: #b8dce7;
 
-  --status-featured: #b84e21;
-  --status-featured-bg: #fceee7;
-  --status-featured-border: #f1c4ae;
+  --status-featured: #92501f;
+  --status-featured-bg: #fbf0da;
+  --status-featured-border: #e5c38b;
 
   --status-live: #b42318;
   --status-live-bg: #fdeceb;
@@ -93,44 +109,65 @@
   --container-max: 80rem; /* 1280px */
   --section-gap: 3.5rem;
 
-  --shadow-xs: 0 1px 2px 0 rgb(25 28 26 / 0.04);
-  --shadow-sm: 0 1px 3px 0 rgb(25 28 26 / 0.06), 0 1px 2px -1px rgb(25 28 26 / 0.04);
-  --shadow-md: 0 4px 12px -2px rgb(25 28 26 / 0.08), 0 2px 4px -2px rgb(25 28 26 / 0.04);
-  --shadow-lg: 0 12px 24px -6px rgb(25 28 26 / 0.1), 0 4px 8px -4px rgb(25 28 26 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(44 25 14 / 0.05);
+  --shadow-sm: 0 2px 8px -1px rgb(44 25 14 / 0.07), 0 1px 3px -1px rgb(44 25 14 / 0.04);
+  --shadow-md: 0 10px 24px -6px rgb(44 25 14 / 0.11), 0 3px 8px -2px rgb(44 25 14 / 0.05);
+  --shadow-lg: 0 20px 42px -12px rgb(44 25 14 / 0.18), 0 6px 14px -4px rgb(44 25 14 / 0.08);
 
   /* --- Motion Tokens --- */
-  --duration-fast: 150ms;
-  --duration-base: 200ms;
-  --duration-slow: 300ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+  --duration-pour: 700ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-pour: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
-  --background: #111614;
-  --foreground: #f3f0e8;
+  /* --- Deep Coffee & Dark Espresso Surfaces with Warm Cream Ink --- */
+  --background: #20140e;
+  --foreground: #f3e9d7;
 
-  --card: #181f1c;
-  --card-foreground: #f3f0e8;
+  --card: #2c190e;
+  --card-foreground: #f3e9d7;
 
-  --popover: #1c2420;
-  --popover-foreground: #f3f0e8;
+  --popover: #331e12;
+  --popover-foreground: #f3e9d7;
 
-  --primary: #4ea77c;
-  --primary-foreground: #0d1511;
+  /* --- Honey Gold & Golden Caramel Accents --- */
+  --primary: #e6ae60;
+  --primary-foreground: #20140e;
 
-  --secondary: #222b27;
-  --secondary-foreground: #ebe7dc;
+  --secondary: #3a2417;
+  --secondary-foreground: #f3e9d7;
 
-  --accent: #e07a4d;
-  --accent-foreground: #18120e;
+  --accent: #c47b32;
+  --accent-foreground: #fffcf5;
 
-  --muted: #1e2622;
-  --muted-foreground: #a0aba4;
+  --accent-ink: #e6ae60;
 
-  --border: #2a342f;
-  --input: #34403a;
-  --ring: #4ea77c;
+  --muted: #341f14;
+  --muted-foreground: #c8b5a0;
 
+  /* --- Caramel Liquid & Surface Tokens (Dark) --- */
+  --brand-cream: #f3e9d7;
+  --brand-warm-white: #fffcf5;
+  --brand-caramel: #c47b32;
+  --brand-amber: #92501f;
+  --brand-espresso: #2c190e;
+  --brand-coffee: #20140e;
+  --brand-honey: #e6ae60;
+  --pour-surface-soft: #281810;
+  --pour-surface-warm: #301c11;
+  --pour-crest-top: #b36e2c;
+  --pour-crest-base: #9a5a22;
+
+  /* --- Structural Tokens --- */
+  --border: #472e1f;
+  --input: #573a28;
+  --ring: #e6ae60;
+
+  /* --- Semantic Feedback Tokens (Dark) --- */
   --success: #4ea77c;
   --success-foreground: #0d1511;
   --success-subtle: #152b21;
@@ -138,45 +175,46 @@
 
   --warning: #e5a342;
   --warning-foreground: #1c1305;
-  --warning-subtle: #2b2112;
-  --warning-border: #57401c;
+  --warning-subtle: #2e2110;
+  --warning-border: #5c421c;
 
   --destructive: #e5645b;
   --destructive-foreground: #1c0907;
-  --destructive-subtle: #2e1615;
-  --destructive-border: #5c2825;
+  --destructive-subtle: #311714;
+  --destructive-border: #612b24;
 
   --info: #5aa8c2;
   --info-foreground: #0b191f;
   --info-subtle: #14262e;
   --info-border: #234756;
 
+  /* --- Campus & Shop Status Tokens (Dark) --- */
   --status-open: #4ea77c;
   --status-open-bg: #152b21;
   --status-open-border: #24503c;
 
-  --status-closed: #a0aba4;
-  --status-closed-bg: #202723;
-  --status-closed-border: #333e38;
+  --status-closed: #c2b09c;
+  --status-closed-bg: #2f2017;
+  --status-closed-border: #4a3324;
 
   --status-unavailable: #e5a342;
-  --status-unavailable-bg: #2b2112;
-  --status-unavailable-border: #57401c;
+  --status-unavailable-bg: #2e2110;
+  --status-unavailable-border: #5c421c;
 
   --status-new: #5aa8c2;
   --status-new-bg: #14262e;
   --status-new-border: #234756;
 
-  --status-featured: #e07a4d;
-  --status-featured-bg: #2c1c14;
-  --status-featured-border: #5c3624;
+  --status-featured: #e6ae60;
+  --status-featured-bg: #382514;
+  --status-featured-border: #694825;
 
   --status-live: #e5645b;
-  --status-live-bg: #2e1615;
-  --status-live-border: #5c2825;
+  --status-live-bg: #311714;
+  --status-live-border: #612b24;
 
-  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.25);
-  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.35), 0 2px 4px -2px rgb(0 0 0 / 0.25);
-  --shadow-lg: 0 12px 24px -6px rgb(0 0 0 / 0.45), 0 4px 8px -4px rgb(0 0 0 / 0.3);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.32);
+  --shadow-sm: 0 2px 8px -1px rgb(0 0 0 / 0.38), 0 1px 3px -1px rgb(0 0 0 / 0.28);
+  --shadow-md: 0 10px 24px -6px rgb(0 0 0 / 0.48), 0 3px 8px -2px rgb(0 0 0 / 0.34);
+  --shadow-lg: 0 20px 42px -12px rgb(0 0 0 / 0.6), 0 6px 14px -4px rgb(0 0 0 / 0.4);
 }

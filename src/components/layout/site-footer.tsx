@@ -37,7 +37,12 @@ const FOOTER_GROUPS = [
 
 export function SiteFooter({ className }: { className?: string }) {
   return (
-    <footer className={cn("border-t border-border bg-card", className)}>
+    <footer
+      className={cn(
+        "relative border-t border-border bg-card before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-accent/55 before:to-transparent",
+        className
+      )}
+    >
       <PageContainer className="py-10 sm:py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-3 sm:col-span-2">
@@ -45,7 +50,7 @@ export function SiteFooter({ className }: { className?: string }) {
               href={PUBLIC_ROUTES.HOME}
               className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2C190E] text-[#E6AE60] ring-1 ring-brand-caramel/40 dark:bg-[#E6AE60] dark:text-[#20140E]">
                 <Compass className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="font-heading text-base font-bold text-foreground">

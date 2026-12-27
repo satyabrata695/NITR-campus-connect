@@ -24,7 +24,7 @@ export default async function CategoriesPage() {
 
   return (
     <main>
-      <section className="border-b border-border bg-card/60 py-8 sm:py-10">
+      <section className="border-b border-border bg-pour-surface-soft/80 py-9 sm:py-12">
         <PageContainer className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant="secondary" className="tabular-nums">
@@ -41,6 +41,7 @@ export default async function CategoriesPage() {
           </div>
           <SectionHeading
             as="h1"
+            editorial
             eyebrow="Directory Index"
             title="Campus Shop Categories"
             description="Select a category to browse published shops, menus, and verified campus listings."

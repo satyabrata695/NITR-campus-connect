@@ -6,7 +6,9 @@
 @theme inline {
   /* --- Fonts --- */
   --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
+  --font-editorial: var(--font-bodoni), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* --- Core Colors --- */
@@ -23,8 +25,19 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-ink: var(--accent-ink);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-warm-white: var(--brand-warm-white);
+  --color-brand-caramel: var(--brand-caramel);
+  --color-brand-amber: var(--brand-amber);
+  --color-brand-espresso: var(--brand-espresso);
+  --color-brand-coffee: var(--brand-coffee);
+  --color-brand-honey: var(--brand-honey);
+  --color-pour-surface-soft: var(--pour-surface-soft);
+  --color-pour-surface-warm: var(--pour-surface-warm);
 
   --color-border: var(--border);
   --color-input: var(--input);
@@ -118,6 +131,103 @@
   }
 }
 
+/* --- Rich Caramel, Amber & Espresso Liquid Surfaces --- */
+.bg-caramel-liquid {
+  background: linear-gradient(
+    180deg,
+    var(--pour-crest-base) 0%,
+    #a86024 24%,
+    #7c3f18 56%,
+    #4a2410 84%,
+    #2c190e 100%
+  );
+}
+
+.bg-caramel-liquid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      112deg,
+      transparent 12%,
+      rgb(230 174 96 / 0.16) 24%,
+      transparent 38%,
+      rgb(255 252 245 / 0.08) 56%,
+      transparent 72%
+    ),
+    radial-gradient(
+      760px 360px at 78% 24%,
+      rgb(230 174 96 / 0.24),
+      transparent 65%
+    );
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 26%, black 100%);
+}
+
+.dark .bg-caramel-liquid {
+  background: linear-gradient(
+    180deg,
+    var(--pour-crest-base) 0%,
+    #784118 28%,
+    #522911 58%,
+    #341b0e 84%,
+    #20140e 100%
+  );
+}
+
+.bg-caramel-cta {
+  background:
+    radial-gradient(
+      620px 340px at 90% 18%,
+      rgb(230 174 96 / 0.24),
+      transparent 64%
+    ),
+    linear-gradient(
+      132deg,
+      #92501f 0%,
+      #633213 48%,
+      #2c190e 100%
+    );
+}
+
+/* --- Pour Scroll, Floating Bubbles & Restrained Micro-Interactions --- */
+.pour-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity var(--duration-pour) var(--ease-pour),
+    transform var(--duration-pour) var(--ease-pour);
+  will-change: opacity, transform;
+}
+
+.pour-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes caramel-bubble-float {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.88);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.72;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(6px, -44px, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+.animate-caramel-bubble {
+  animation: caramel-bubble-float var(--bubble-dur, 7s) ease-in-out var(--bubble-delay, 0s) infinite;
+}
+
 @keyframes campus-live-pulse {
   0%,
   100% {
@@ -130,13 +240,53 @@
   }
 }
 
+@keyframes campus-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes campus-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-live-dot {
   animation: campus-live-pulse 1.8s var(--ease-standard) infinite;
+}
+
+.animate-dialog-in {
+  animation: campus-dialog-in 200ms var(--ease-pour) both;
+}
+
+.animate-overlay-in {
+  animation: campus-overlay-in 180ms var(--ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .pour-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .animate-caramel-bubble {
+    animation: none !important;
+    opacity: 0.35 !important;
   }
 
   *,

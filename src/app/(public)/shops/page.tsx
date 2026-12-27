@@ -34,7 +34,7 @@ export default async function ShopsDirectoryPage({
   return (
     <main>
       {/* Directory Header */}
-      <section className="border-b border-border bg-card/60 py-8 sm:py-10">
+      <section className="border-b border-border bg-pour-surface-soft/80 py-9 sm:py-12">
         <PageContainer className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="tabular-nums">
@@ -48,6 +48,7 @@ export default async function ShopsDirectoryPage({
 
           <SectionHeading
             as="h1"
+            editorial
             eyebrow="Shop & Restaurant Directory"
             title="Explore Campus Shops"
             description="Find verified restaurants, cafés, stationery stores, and essential campus services around NIT Rourkela."

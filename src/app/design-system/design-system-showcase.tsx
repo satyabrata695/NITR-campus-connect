@@ -6,12 +6,10 @@ import {
   BookOpen,
   Coffee,
   LayoutDashboard,
-  Moon,
   Printer,
   Settings,
   ShoppingBag,
   Store,
-  Sun,
   Utensils,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -116,11 +114,11 @@ import {
 } from "@/components/ui/tooltip";
 
 const BRAND_SWATCHES = [
-  { name: "Primary (Forest)", token: "--primary", swatchClass: "bg-primary text-primary-foreground" },
-  { name: "Accent (Terracotta)", token: "--accent", swatchClass: "bg-accent text-accent-foreground" },
-  { name: "Secondary (Sage Sand)", token: "--secondary", swatchClass: "bg-secondary text-secondary-foreground" },
-  { name: "Background (Parchment)", token: "--background", swatchClass: "bg-background text-foreground border border-border" },
-  { name: "Card Surface", token: "--card", swatchClass: "bg-card text-card-foreground border border-border" },
+  { name: "Primary (Burnt Amber)", token: "--primary", swatchClass: "bg-primary text-primary-foreground" },
+  { name: "Accent (Honey Gold)", token: "--accent", swatchClass: "bg-accent text-accent-foreground" },
+  { name: "Secondary (Toasted Cream)", token: "--secondary", swatchClass: "bg-secondary text-secondary-foreground" },
+  { name: "Background (Warm Cream)", token: "--background", swatchClass: "bg-background text-foreground border border-border" },
+  { name: "Card (Warm White)", token: "--card", swatchClass: "bg-card text-card-foreground border border-border" },
   { name: "Muted Surface", token: "--muted", swatchClass: "bg-muted text-muted-foreground border border-border" },
   { name: "Success", token: "--success", swatchClass: "bg-success text-success-foreground" },
   { name: "Warning", token: "--warning", swatchClass: "bg-warning text-warning-foreground" },
@@ -136,36 +134,14 @@ const DEMO_SIDEBAR_ITEMS: SidebarNavItem[] = [
 ];
 
 export function DesignSystemShowcase() {
-  const [darkMode, setDarkMode] = React.useState(false);
   const [currentPage, setCurrentPage] = React.useState(2);
   const [liveToggle, setLiveToggle] = React.useState(true);
-
-  const toggleTheme = () => {
-    setDarkMode((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      return next;
-    });
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Shared Public Header Foundation */}
       <SiteHeader
-        actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleTheme}
-              aria-label="Toggle light and dark theme preview"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              <span>{darkMode ? "Light" : "Dark"}</span>
-            </Button>
-            <Button size="sm">Sign in</Button>
-          </>
-        }
+        actions={<Button size="sm">Sign in</Button>}
       />
 
       <PageContainer spacing="md" className="space-y-14">
@@ -199,9 +175,11 @@ export function DesignSystemShowcase() {
         {/* 1. Colour System */}
         <section className="space-y-6">
           <SectionHeading
+            editorial
             eyebrow="01 · Colour System"
-            title="Campus Palette & Semantic Tokens"
-            description="Deep forest green, warm parchment, charcoal ink, and laterite terracotta accents with full dark-mode token parity."
+            title="Campus Palette & Semantic"
+            italicAccent="Tokens"
+            description="Warm Cream (#F3E9D7), Golden Caramel (#C47B32), Burnt Amber (#92501F), Dark Espresso (#2C190E), Honey Gold (#E6AE60), Warm White (#FFFCF5), and Deep Coffee (#20140E) dark mode with preserved green/red/amber statuses."
           />
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             {BRAND_SWATCHES.map((item) => (
@@ -224,9 +202,11 @@ export function DesignSystemShowcase() {
         {/* 2. Typography */}
         <section className="space-y-6">
           <SectionHeading
+            editorial
             eyebrow="02 · Typography"
-            title="Type Scale & Hierarchy"
-            description="Plus Jakarta Sans for headings, Inter for readable UI body copy, and JetBrains Mono for tabular prices and hours."
+            title="Type Scale &"
+            italicAccent="Hierarchy"
+            description="Manrope ExtraBold for display headings, Bodoni Moda Italic for expressive editorial accents, Inter for readable UI body copy, and JetBrains Mono for tabular prices and hours."
           />
           <Card>
             <CardContent className="divide-y divide-border p-6">

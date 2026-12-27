@@ -17,6 +17,7 @@ import { AUTH_ROUTES, PUBLIC_ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { PageContainer } from "./page-container";
+import { ThemeToggle } from "./theme-toggle";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { UserAvatar } from "@/features/student/components/user-avatar";
 
@@ -96,7 +97,11 @@ export function SiteHeader({
           </Link>
         </Button>
       ) : (
-        <Button asChild size="sm">
+        <Button
+          asChild
+          size="sm"
+          className="rounded-full bg-[#2C190E] px-4 text-[#FFFCF5] hover:bg-[#3F2516] dark:bg-[#E6AE60] dark:text-[#20140E] dark:hover:bg-[#EFC07C]"
+        >
           <Link href={AUTH_ROUTES.LOGIN}>
             <User className="h-4 w-4" aria-hidden="true" />
             <span>Sign in</span>
@@ -119,7 +124,7 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-sm",
+        "sticky top-0 z-40 w-full border-b border-border/85 bg-background/92 backdrop-blur-md transition-colors duration-200",
         className
       )}
     >
@@ -127,16 +132,16 @@ export function SiteHeader({
         <div className="flex items-center gap-6 xl:gap-8">
           <Link
             href={PUBLIC_ROUTES.HOME}
-            className="flex items-center gap-2.5 rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="group flex items-center gap-2.5 rounded-md text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2C190E] text-[#E6AE60] shadow-xs ring-1 ring-brand-caramel/40 transition-transform duration-200 group-hover:scale-[1.04] dark:bg-[#E6AE60] dark:text-[#20140E]">
               <Compass className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="flex flex-col leading-none">
               <span className="font-heading text-sm font-bold tracking-tight sm:text-base">
                 {siteConfig.name}
               </span>
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-[11px] font-medium text-accent-ink">
                 Campus Discovery
               </span>
             </span>
@@ -151,10 +156,10 @@ export function SiteHeader({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150 xl:px-3",
+                    "relative rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-200 xl:px-3",
                     active
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-secondary/80 text-secondary-foreground after:absolute after:right-2.5 after:bottom-0.5 after:left-2.5 after:h-0.5 after:rounded-full after:bg-primary"
+                      : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                   )}
                 >
                   {item.label}
@@ -168,6 +173,7 @@ export function SiteHeader({
           <div className="hidden items-center gap-2 sm:flex">
             {renderedActions}
           </div>
+          <ThemeToggle />
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
