@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   History,
+  PackageCheck,
   Radio,
   ShieldCheck,
   Tag,
@@ -140,6 +141,12 @@ export default async function AdminEditShopPage({
               <Link href={`/admin/shops/${shop.id}/status`}>
                 <Radio className="h-4 w-4" aria-hidden="true" />
                 <span>Manage live status</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/shops/${shop.id}/availability`}>
+                <PackageCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Manage availability</span>
               </Link>
             </Button>
             {pubMeta.isPubliclyDiscoverable && (

@@ -528,12 +528,16 @@ export const getShopkeeperShopDashboardDetail = cache(
           item.catalog_category_id,
           (itemCountByCat.get(item.catalog_category_id) ?? 0) + 1
         );
-        if (!item.is_active || item.availability_status === "out_of_stock") {
+        if (
+          !item.is_active ||
+          item.availability_status === "out_of_stock" ||
+          item.availability_status === "temporarily_unavailable"
+        ) {
           unavailableItems += 1;
         } else if (item.availability_status === "low_stock") {
           lowStockItems += 1;
           availableItems += 1;
-        } else {
+        } else if (item.availability_status === "available") {
           availableItems += 1;
         }
       }

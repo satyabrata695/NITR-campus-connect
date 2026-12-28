@@ -191,3 +191,20 @@ at the database mutation level before real management features launch.
 > `public.shop_admin_events` (`event_type = 'status_updated'`). See
 > [LIVE_STATUS_MANAGEMENT.md](LIVE_STATUS_MANAGEMENT.md) and
 > [STEP_24_REPORT.md](STEP_24_REPORT.md).
+>
+> **Step 25 Update**: Item availability routes (`/shopkeeper/shops/[shopId]/availability`
+> guarded by `requireShopAccess(shopId)` and `/admin/shops/[shopId]/availability`
+> guarded by `requirePermission("catalog:manage-any")`) and Server Actions
+> (`src/features/availability/availability-actions.ts`) enforce
+> `canManageShop(context, shopId, "catalog:manage-assigned")` plus database-level
+> `campus_private.manage_shop(target_shop)` inside `update_catalog_item_availability`
+> and `bulk_update_catalog_availability`. Migration
+> `20261220001300_item_availability_management.sql` protects
+> `public.catalog_availability_history` with `RLS` + `FORCE RLS`, `SELECT`-only
+> access for authorized shop managers/admins, and zero client write privileges;
+> blocks `availability_updated_at`/`availability_updated_by` forgery (`42501`),
+> cross-shop bulk batches (`42501`), archived shop/item availability writes
+> (`23514`), and atomically logs active administrator availability updates into
+> `public.shop_admin_events` (`event_type = 'availability_updated'`). See
+> [ITEM_AVAILABILITY_MANAGEMENT.md](ITEM_AVAILABILITY_MANAGEMENT.md) and
+> [STEP_25_REPORT.md](STEP_25_REPORT.md).

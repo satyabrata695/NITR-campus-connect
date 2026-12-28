@@ -645,3 +645,33 @@ verified on production `ngfnzvtzlwimpspfsjzi`):
   filtering), and `/shops/[slug]` while keeping private actor identities hidden.
   See [LIVE_STATUS_MANAGEMENT.md](LIVE_STATUS_MANAGEMENT.md) and
   [STEP_24_REPORT.md](STEP_24_REPORT.md).
+
+## 27. Step 25 item availability and sold-out management
+
+Complete per-item availability tracking, sold-out management, atomic bulk
+availability updates, optional expected restock timestamps, and append-only
+availability history were added alongside migration
+`supabase/migrations/20261220001300_item_availability_management.sql` (verified
+locally; pending explicit user approval before production application):
+
+- **Availability feature module**: `src/features/availability/` provides
+  adaptive terminology across food/retail/service catalogues and IST restock
+  validation (`availability-validation.ts`), pure testable authorization cores
+  (`availability-cores.ts`), RLS-scoped workspace loader
+  (`availability-server.ts`), RPC-backed Server Actions
+  (`availability-actions.ts`), and responsive mobile-friendly management UI
+  (`AvailabilityWorkspace`, `ItemAvailabilityDialog`, `BulkAvailabilityDialog`).
+- **Active routes & navigation**: Promoted `/shopkeeper/shops/[shopId]/availability`
+  from `Soon` to active navigation in `ShopkeeperDashboardShell` (preserving
+  `/availability` on shop switch), added `"Item availability"` shortcut on
+  `ShopOverviewView`, added inline quick availability toggles + link inside
+  `CatalogWorkspace`, and added `/admin/shops/[shopId]/availability` linked from
+  `/admin/shops/[shopId]/edit`.
+- **Public catalogue integration**: Updated `PublicShopCatalogSection` and
+  `getPublicShopBySlug` to render all 4 states (`Available`, `Sold out`,
+  `Temporarily unavailable`, `Availability unknown`), keep sold-out items visible
+  with full price & description, enforce strict **Available only** filtering,
+  show expected restock estimates and confirmed IST timestamps, and display an
+  explicit separation banner whenever the shop itself is closed or unavailable.
+  See [ITEM_AVAILABILITY_MANAGEMENT.md](ITEM_AVAILABILITY_MANAGEMENT.md) and
+  [STEP_25_REPORT.md](STEP_25_REPORT.md).

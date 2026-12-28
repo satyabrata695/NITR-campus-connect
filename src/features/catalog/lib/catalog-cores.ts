@@ -215,7 +215,7 @@ export async function createCatalogItemCore(
       price: number | null;
       currency: "INR";
       unit: string | null;
-      availability_status: "available" | "low_stock" | "out_of_stock";
+      availability_status: "available" | "low_stock" | "out_of_stock" | "temporarily_unavailable" | "unknown";
       dietary_type: "veg" | "non-veg" | "egg" | "vegan" | null;
       is_featured: boolean;
       is_active: boolean;
@@ -298,7 +298,7 @@ export async function updateCatalogItemCore(
         item_type: "food" | "product" | "service";
         price: number | null;
         unit: string | null;
-        availability_status: "available" | "low_stock" | "out_of_stock";
+        availability_status: "available" | "low_stock" | "out_of_stock" | "temporarily_unavailable" | "unknown";
         dietary_type: "veg" | "non-veg" | "egg" | "vegan" | null;
         is_featured: boolean;
         is_active: boolean;

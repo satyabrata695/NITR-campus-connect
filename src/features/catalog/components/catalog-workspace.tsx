@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
+  CheckCircle2,
   ExternalLink,
   Eye,
   FolderCog,
   LoaderCircle,
   Package,
+  PackageCheck,
+  PauseCircle,
   Pencil,
   Plus,
   RotateCcw,
@@ -17,6 +20,7 @@ import {
   Sparkles,
   UtensilsCrossed,
   Wrench,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/layout/state-blocks";
@@ -48,6 +52,8 @@ import type {
   PublicCatalogCategory,
   PublicCatalogItem,
 } from "@/features/shops/types/public-shop";
+import { updateItemAvailabilityAction } from "@/features/availability/availability-actions";
+import { formatAvailabilityStateLabel } from "@/features/availability/lib/availability-validation";
 import { setCatalogItemArchiveAction } from "../catalog-actions";
 import type {
   CatalogWorkspaceData,
@@ -87,6 +93,42 @@ export function CatalogWorkspace({ data, actorMode }: CatalogWorkspaceProps) {
   const [archiveTarget, setArchiveTarget] =
     React.useState<CatalogWorkspaceItem | null>(null);
   const [archiveBusy, setArchiveBusy] = React.useState(false);
+  const [availBusyIds, setAvailBusyIds] = React.useState<Set<string>>(
+    new Set()
+  );
+  const availInFlightRef = React.useRef<Set<string>>(new Set());
+
+  async function handleQuickAvailability(
+    item: CatalogWorkspaceItem,
+    nextStatus: "available" | "out_of_stock" | "temporarily_unavailable"
+  ) {
+    if (item.isArchived || availInFlightRef.current.has(item.id)) return;
+    availInFlightRef.current.add(item.id);
+    setAvailBusyIds(new Set(availInFlightRef.current));
+    try {
+      const res = await updateItemAvailabilityAction({
+        shopId: data.shop.id,
+        itemId: item.id,
+        status: nextStatus,
+        availabilityMessage: nextStatus === "available" ? null : undefined,
+        expectedRestockAtIso: nextStatus === "available" ? null : undefined,
+        changeSource: actorMode === "admin" ? "admin" : "catalog",
+        expectedUpdatedAt: item.updatedAt,
+        checkConcurrency: true,
+      });
+      if (!res.ok) {
+        toast.error(res.error ?? "Unable to update item availability.");
+        return;
+      }
+      toast.success(
+        `${item.name}: ${formatAvailabilityStateLabel(nextStatus)}`
+      );
+      router.refresh();
+    } finally {
+      availInFlightRef.current.delete(item.id);
+      setAvailBusyIds(new Set(availInFlightRef.current));
+    }
+  }
 
   const filteredItems = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -212,6 +254,18 @@ export function CatalogWorkspace({ data, actorMode }: CatalogWorkspaceProps) {
           >
             <FolderCog className="h-4 w-4" aria-hidden="true" />
             <span>Manage categories ({data.counts.activeCategories})</span>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link
+              href={
+                actorMode === "admin"
+                  ? `/admin/shops/${data.shop.id}/availability`
+                  : `/shopkeeper/shops/${data.shop.id}/availability`
+              }
+            >
+              <PackageCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Availability manager</span>
+            </Link>
           </Button>
           <Button
             type="button"
@@ -524,6 +578,66 @@ export function CatalogWorkspace({ data, actorMode }: CatalogWorkspaceProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {!item.isArchived && (
+                      <>
+                        {item.availabilityStatus !== "available" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={availBusyIds.has(item.id)}
+                            className="h-7 border-status-open-border bg-status-open-bg/60 px-2 text-xs text-status-open hover:bg-status-open-bg"
+                            onClick={() =>
+                              handleQuickAvailability(item, "available")
+                            }
+                          >
+                            <CheckCircle2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>Restore</span>
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={availBusyIds.has(item.id)}
+                              className="h-7 border-status-closed-border bg-status-closed-bg/60 px-2 text-xs text-status-closed hover:bg-status-closed-bg"
+                              onClick={() =>
+                                handleQuickAvailability(item, "out_of_stock")
+                              }
+                            >
+                              <XCircle
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Sold out</span>
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={availBusyIds.has(item.id)}
+                              className="h-7 border-status-unavailable-border bg-status-unavailable-bg/60 px-2 text-xs text-status-unavailable hover:bg-status-unavailable-bg"
+                              onClick={() =>
+                                handleQuickAvailability(
+                                  item,
+                                  "temporarily_unavailable"
+                                )
+                              }
+                            >
+                              <PauseCircle
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Pause</span>
+                            </Button>
+                          </>
+                        )}
+                      </>
+                    )}
                     {!item.isArchived && (
                       <Button
                         type="button"

@@ -126,6 +126,8 @@ export type ItemAvailability =
   | "available"
   | "low_stock"
   | "out_of_stock"
+  | "temporarily_unavailable"
+  | "unknown"
   | "new"
   | "featured";
 
@@ -148,11 +150,22 @@ const ITEM_AVAILABILITY_CONFIG: Record<
       "border-status-unavailable-border bg-status-unavailable-bg text-status-unavailable",
     Icon: PauseCircle,
   },
+  temporarily_unavailable: {
+    label: "Temporarily unavailable",
+    classes:
+      "border-status-unavailable-border bg-status-unavailable-bg text-status-unavailable",
+    Icon: PauseCircle,
+  },
   out_of_stock: {
     label: "Sold out",
     classes:
       "border-status-closed-border bg-status-closed-bg text-status-closed",
     Icon: XCircle,
+  },
+  unknown: {
+    label: "Availability unknown",
+    classes: "border-border bg-muted text-muted-foreground",
+    Icon: HelpCircle,
   },
   new: {
     label: "Newly added",

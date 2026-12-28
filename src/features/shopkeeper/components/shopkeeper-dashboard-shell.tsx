@@ -55,7 +55,6 @@ interface ShopkeeperDashboardShellProps {
 }
 
 const UPCOMING_NAV_MODULES = [
-  { label: "Item Availability", icon: PackageCheck, step: "Step 25" },
   { label: "Announcements & Offers", icon: Megaphone, step: "Step 26" },
 ] as const;
 
@@ -93,6 +92,9 @@ export function ShopkeeperDashboardShell({
   const isOnStatusRoute = Boolean(
     matchedShopId && pathname.endsWith("/status")
   );
+  const isOnAvailabilityRoute = Boolean(
+    matchedShopId && pathname.endsWith("/availability")
+  );
 
   function handleSwitchShop(nextShopId: string) {
     if (!nextShopId || !shops.some((s) => s.shopId === nextShopId)) return;
@@ -109,7 +111,9 @@ export function ShopkeeperDashboardShell({
               ? `/shopkeeper/shops/${nextShopId}/hours`
               : isOnStatusRoute
                 ? `/shopkeeper/shops/${nextShopId}/status`
-                : `/shopkeeper/shops/${nextShopId}`;
+                : isOnAvailabilityRoute
+                  ? `/shopkeeper/shops/${nextShopId}/availability`
+                  : `/shopkeeper/shops/${nextShopId}`;
     router.push(target);
   }
 
@@ -159,6 +163,13 @@ export function ShopkeeperDashboardShell({
           href: `/shopkeeper/shops/${activeShop.shopId}/status`,
           icon: Radio,
           active: pathname === `/shopkeeper/shops/${activeShop.shopId}/status`,
+        },
+        {
+          label: "Item Availability",
+          href: `/shopkeeper/shops/${activeShop.shopId}/availability`,
+          icon: PackageCheck,
+          active:
+            pathname === `/shopkeeper/shops/${activeShop.shopId}/availability`,
         },
         {
           label: "Photos & Gallery",

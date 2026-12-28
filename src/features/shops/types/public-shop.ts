@@ -177,6 +177,9 @@ export interface PublicCatalogItem {
   isFeatured: boolean;
   sortOrder: number;
   priceUpdatedAt?: string | null;
+  availabilityMessage?: string | null;
+  expectedRestockAt?: string | null;
+  availabilityUpdatedAt?: string | null;
   image: {
     url: string | null;
     altText: string;

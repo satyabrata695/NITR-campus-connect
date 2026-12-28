@@ -7,8 +7,10 @@ const UUID_REGEX =
 export const CATALOG_ITEM_TYPES = ["food", "product", "service"] as const;
 export const AVAILABILITY_STATUSES = [
   "available",
-  "low_stock",
   "out_of_stock",
+  "temporarily_unavailable",
+  "unknown",
+  "low_stock",
 ] as const;
 export const DIETARY_TYPES = ["veg", "non-veg", "egg", "vegan"] as const;
 export const ITEM_VISIBILITY_STATES = ["active", "draft"] as const;
@@ -99,8 +101,10 @@ export const AVAILABILITY_OPTIONS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "available", label: "Available" },
+  { value: "out_of_stock", label: "Sold out" },
+  { value: "temporarily_unavailable", label: "Temporarily unavailable" },
+  { value: "unknown", label: "Availability unknown" },
   { value: "low_stock", label: "Limited / Low stock" },
-  { value: "out_of_stock", label: "Unavailable / Out of stock" },
 ];
 
 export function deriveItemState(

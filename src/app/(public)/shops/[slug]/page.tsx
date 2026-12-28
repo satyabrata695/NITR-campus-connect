@@ -82,6 +82,7 @@ export default async function ShopDetailPage({
                 catalogMode={shop.catalogMode}
                 categories={shop.catalogCategories}
                 items={shop.catalogItems}
+                shopEffectiveStatus={shop.effectiveStatus}
               />
               <PublicShopGallery
                 galleryMedia={shop.galleryMedia}

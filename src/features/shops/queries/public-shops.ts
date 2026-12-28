@@ -139,6 +139,9 @@ type CatalogItemDetailDbRow = Pick<
   | "currency"
   | "unit"
   | "availability_status"
+  | "availability_message"
+  | "expected_restock_at"
+  | "availability_updated_at"
   | "dietary_type"
   | "is_featured"
   | "sort_order"
@@ -1059,7 +1062,7 @@ async function fetchPublicShopBySlug(
       client
         .from("catalog_items")
         .select(
-          "id, catalog_category_id, name, description, item_type, price, original_price, currency, unit, availability_status, dietary_type, is_featured, sort_order, price_updated_at"
+          "id, catalog_category_id, name, description, item_type, price, original_price, currency, unit, availability_status, availability_message, expected_restock_at, availability_updated_at, dietary_type, is_featured, sort_order, price_updated_at"
         )
         .eq("shop_id", shop.id)
         .eq("is_active", true)
@@ -1211,6 +1214,9 @@ async function fetchPublicShopBySlug(
       currency: item.currency || "INR",
       unit: item.unit,
       availabilityStatus: item.availability_status,
+      availabilityMessage: item.availability_message,
+      expectedRestockAt: item.expected_restock_at,
+      availabilityUpdatedAt: item.availability_updated_at,
       dietaryType: item.dietary_type,
       isFeatured: item.is_featured,
       sortOrder: item.sort_order,

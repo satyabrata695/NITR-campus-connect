@@ -9,6 +9,7 @@ import {
   Mail,
   MapPin,
   Megaphone,
+  PackageCheck,
   Phone,
   Radio,
   Tag,
@@ -407,6 +408,12 @@ export function ShopOverviewView({
                 <Link href={`/shopkeeper/shops/${shop.shopId}/pricing`}>
                   <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Manage prices</span>
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/shopkeeper/shops/${shop.shopId}/availability`}>
+                  <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Item availability</span>
                 </Link>
               </Button>
               <Button asChild size="sm" variant="outline">

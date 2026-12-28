@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Package, Search, Sparkles, Utensils, Wrench, X } from "lucide-react";
+import {
+  CalendarClock,
+  Clock,
+  Info,
+  Package,
+  Search,
+  Sparkles,
+  Utensils,
+  Wrench,
+  X,
+} from "lucide-react";
 import { EmptyState } from "@/components/layout/state-blocks";
 import { PriceDisplay } from "@/components/shared/display-blocks";
 import { ItemAvailabilityBadge } from "@/components/shared/status-indicators";
@@ -12,10 +22,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { AuthorizedImage } from "@/features/media/components/authorized-image";
+import { formatCampusTimestamp } from "@/features/shops/lib/effective-status";
 import { cn } from "@/lib/utils";
 import type {
   DbCatalogMode,
   DbDietaryType,
+  EffectiveShopStatus,
   PublicCatalogCategory,
   PublicCatalogItem,
 } from "../types/public-shop";
@@ -24,6 +36,7 @@ interface PublicShopCatalogSectionProps {
   catalogMode: DbCatalogMode;
   categories: PublicCatalogCategory[];
   items: PublicCatalogItem[];
+  shopEffectiveStatus?: EffectiveShopStatus;
 }
 
 const CATALOG_COPY: Record<
@@ -133,6 +146,7 @@ export function PublicShopCatalogSection({
   catalogMode,
   categories,
   items,
+  shopEffectiveStatus,
 }: PublicShopCatalogSectionProps) {
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -140,6 +154,11 @@ export function PublicShopCatalogSection({
 
   const copy = CATALOG_COPY[catalogMode];
   const HeaderIcon = copy.Icon;
+  const shopIsNotOpen = Boolean(
+    shopEffectiveStatus &&
+      shopEffectiveStatus.status !== "open" &&
+      shopEffectiveStatus.status !== "busy"
+  );
 
   const filteredItems = React.useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
@@ -148,11 +167,12 @@ export function PublicShopCatalogSection({
       if (selectedCategory !== "all" && item.categoryId !== selectedCategory) {
         return false;
       }
-      if (availableOnly && item.availabilityStatus === "out_of_stock") {
+      if (availableOnly && item.availabilityStatus !== "available") {
         return false;
       }
       if (needle) {
-        const text = `${item.name} ${item.description ?? ""}`.toLowerCase();
+        const text =
+          `${item.name} ${item.description ?? ""} ${item.availabilityMessage ?? ""}`.toLowerCase();
         if (!text.includes(needle)) return false;
       }
       return true;
@@ -209,6 +229,29 @@ export function PublicShopCatalogSection({
         </div>
         <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
       </div>
+
+      {/* Explicit separation between shop opening status and item stock availability */}
+      {shopIsNotOpen && shopEffectiveStatus ? (
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/45 px-4 py-3 text-xs leading-relaxed text-foreground"
+        >
+          <Info
+            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+          <p>
+            <strong className="font-semibold">
+              Shop status: {shopEffectiveStatus.label}.
+            </strong>{" "}
+            Item availability below reflects catalogue stock separately from
+            opening hours
+            {shopEffectiveStatus.nextTransitionLabel
+              ? ` — ${shopEffectiveStatus.nextTransitionLabel}.`
+              : " — items marked Available can be purchased once the shop is open."}
+          </p>
+        </div>
+      ) : null}
 
       {/* Search + Available Only */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
@@ -320,8 +363,10 @@ export function PublicShopCatalogSection({
 
               <div className="grid gap-3.5 sm:grid-cols-2">
                 {groupItems.map((item) => {
-                  const isUnavailable =
-                    item.availabilityStatus === "out_of_stock";
+                  const isSoldOut = item.availabilityStatus === "out_of_stock";
+                  const isTempUnavailable =
+                    item.availabilityStatus === "temporarily_unavailable";
+                  const isMutedCard = isSoldOut || isTempUnavailable;
 
                   return (
                     <Card
@@ -329,9 +374,10 @@ export function PublicShopCatalogSection({
                       className={cn(
                         "flex flex-col overflow-hidden transition-colors",
                         item.isFeatured &&
-                          !isUnavailable &&
+                          !isMutedCard &&
                           "border-accent/40 bg-card",
-                        isUnavailable && "bg-muted/40 opacity-80"
+                        isSoldOut && "bg-muted/45 opacity-90",
+                        isTempUnavailable && "bg-muted/30"
                       )}
                     >
                       {item.image?.url ? (
@@ -375,6 +421,33 @@ export function PublicShopCatalogSection({
                               {item.description}
                             </p>
                           ) : null}
+
+                          {/* Optional public availability message & expected restock estimate */}
+                          {(item.availabilityMessage ||
+                            item.expectedRestockAt) && (
+                            <div className="space-y-1 rounded-lg border border-border/70 bg-secondary/35 px-2.5 py-2 text-[11px]">
+                              {item.availabilityMessage ? (
+                                <p className="font-medium text-foreground">
+                                  {item.availabilityMessage}
+                                </p>
+                              ) : null}
+                              {item.expectedRestockAt ? (
+                                <p className="flex items-center gap-1 text-muted-foreground tabular-nums">
+                                  <CalendarClock
+                                    className="h-3 w-3 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    Expected restock:{" "}
+                                    {formatCampusTimestamp(
+                                      item.expectedRestockAt
+                                    )}{" "}
+                                    IST (estimated)
+                                  </span>
+                                </p>
+                              ) : null}
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-1.5 border-t border-border/70 pt-3">
@@ -387,17 +460,34 @@ export function PublicShopCatalogSection({
                               showSavings
                               size="md"
                             />
-                            {isUnavailable ? (
-                              <span className="text-[11px] font-medium text-muted-foreground">
-                                Currently unavailable
+                            {isSoldOut ? (
+                              <span className="text-[11px] font-medium text-status-closed">
+                                Sold out
+                              </span>
+                            ) : isTempUnavailable ? (
+                              <span className="text-[11px] font-medium text-status-unavailable">
+                                Temporarily unavailable
                               </span>
                             ) : null}
                           </div>
-                          {item.priceUpdatedAt ? (
-                            <p className="text-[11px] text-muted-foreground">
-                              Price updated {formatPriceUpdatedIst(item.priceUpdatedAt)}
-                            </p>
-                          ) : null}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                            {item.availabilityUpdatedAt ? (
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                Availability confirmed{" "}
+                                {formatCampusTimestamp(
+                                  item.availabilityUpdatedAt
+                                )}{" "}
+                                IST
+                              </span>
+                            ) : null}
+                            {item.priceUpdatedAt ? (
+                              <span>
+                                Price updated{" "}
+                                {formatPriceUpdatedIst(item.priceUpdatedAt)}
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                       </CardContent>
                     </Card>

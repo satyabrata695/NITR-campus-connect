@@ -90,14 +90,92 @@ export type Database = {
           },
         ]
       }
+      catalog_availability_history: {
+        Row: {
+          catalog_item_id: string
+          change_source: string
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_expected_restock_at: string | null
+          new_message: string | null
+          new_status: Database["public"]["Enums"]["availability_status"]
+          previous_expected_restock_at: string | null
+          previous_message: string | null
+          previous_status:
+            | Database["public"]["Enums"]["availability_status"]
+            | null
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_item_id: string
+          change_source?: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_expected_restock_at?: string | null
+          new_message?: string | null
+          new_status: Database["public"]["Enums"]["availability_status"]
+          previous_expected_restock_at?: string | null
+          previous_message?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["availability_status"]
+            | null
+          shop_id: string
+        }
+        Update: {
+          catalog_item_id?: string
+          change_source?: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_expected_restock_at?: string | null
+          new_message?: string | null
+          new_status?: Database["public"]["Enums"]["availability_status"]
+          previous_expected_restock_at?: string | null
+          previous_message?: string | null
+          previous_status?:
+            | Database["public"]["Enums"]["availability_status"]
+            | null
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_availability_history_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_availability_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_availability_history_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       catalog_items: {
         Row: {
+          availability_message: string | null
           availability_status: Database["public"]["Enums"]["availability_status"]
+          availability_updated_at: string | null
+          availability_updated_by: string | null
           catalog_category_id: string
           created_at: string
           currency: string
           description: string | null
           dietary_type: Database["public"]["Enums"]["dietary_type"] | null
+          expected_restock_at: string | null
           id: string
           is_active: boolean
           is_archived: boolean
@@ -114,12 +192,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          availability_message?: string | null
           availability_status?: Database["public"]["Enums"]["availability_status"]
+          availability_updated_at?: string | null
+          availability_updated_by?: string | null
           catalog_category_id: string
           created_at?: string
           currency?: string
           description?: string | null
           dietary_type?: Database["public"]["Enums"]["dietary_type"] | null
+          expected_restock_at?: string | null
           id?: string
           is_active?: boolean
           is_archived?: boolean
@@ -135,12 +217,16 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          availability_message?: string | null
           availability_status?: Database["public"]["Enums"]["availability_status"]
+          availability_updated_at?: string | null
+          availability_updated_by?: string | null
           catalog_category_id?: string
           created_at?: string
           currency?: string
           description?: string | null
           dietary_type?: Database["public"]["Enums"]["dietary_type"] | null
+          expected_restock_at?: string | null
           id?: string
           is_active?: boolean
           is_archived?: boolean
@@ -1260,6 +1346,17 @@ export type Database = {
         }
         Returns: Json
       }
+      bulk_update_catalog_availability: {
+        Args: {
+          change_source?: string
+          new_expected_restock_at?: string | null
+          new_message?: string | null
+          new_status: Database["public"]["Enums"]["availability_status"]
+          target_items: Json
+          target_shop: string
+        }
+        Returns: Json
+      }
       bulk_update_catalog_prices: {
         Args: {
           amount: number
@@ -1322,6 +1419,19 @@ export type Database = {
         }
         Returns: Json
       }
+      update_catalog_item_availability: {
+        Args: {
+          change_source?: string
+          check_concurrency?: boolean
+          expected_updated_at?: string | null
+          new_expected_restock_at?: string | null
+          new_message?: string | null
+          new_status: Database["public"]["Enums"]["availability_status"]
+          target_item: string
+          target_shop: string
+        }
+        Returns: Json
+      }
       update_catalog_item_price: {
         Args: {
           change_reason?: string | null
@@ -1354,7 +1464,12 @@ export type Database = {
       announcement_type: "notice" | "offer"
       assignment_role: "manager" | "editor"
       assignment_status: "pending" | "active" | "revoked"
-      availability_status: "available" | "low_stock" | "out_of_stock"
+      availability_status:
+        | "available"
+        | "low_stock"
+        | "out_of_stock"
+        | "temporarily_unavailable"
+        | "unknown"
       catalog_item_type: "food" | "product" | "service"
       catalog_mode: "menu" | "products" | "services"
       dietary_type: "veg" | "non-veg" | "egg" | "vegan"
@@ -1515,7 +1630,13 @@ export const Constants = {
       announcement_type: ["notice", "offer"],
       assignment_role: ["manager", "editor"],
       assignment_status: ["pending", "active", "revoked"],
-      availability_status: ["available", "low_stock", "out_of_stock"],
+      availability_status: [
+        "available",
+        "low_stock",
+        "out_of_stock",
+        "temporarily_unavailable",
+        "unknown",
+      ],
       catalog_item_type: ["food", "product", "service"],
       catalog_mode: ["menu", "products", "services"],
       dietary_type: ["veg", "non-veg", "egg", "vegan"],
