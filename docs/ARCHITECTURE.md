@@ -651,8 +651,8 @@ verified on production `ngfnzvtzlwimpspfsjzi`):
 Complete per-item availability tracking, sold-out management, atomic bulk
 availability updates, optional expected restock timestamps, and append-only
 availability history were added alongside migration
-`supabase/migrations/20261220001300_item_availability_management.sql` (verified
-locally; pending explicit user approval before production application):
+`supabase/migrations/20261220001300_item_availability_management.sql` (applied
+and verified on production `ngfnzvtzlwimpspfsjzi`):
 
 - **Availability feature module**: `src/features/availability/` provides
   adaptive terminology across food/retail/service catalogues and IST restock

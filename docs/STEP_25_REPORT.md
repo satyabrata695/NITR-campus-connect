@@ -1,10 +1,10 @@
 # Step 25 Implementation & Verification Report — Item Availability and Sold-Out Management
 
 - **Date:** 2026-12-28 (IST)
-- **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`, base commit `3cf8d02`)
-- **Production Supabase Project (unchanged — awaiting local DB verification & explicit approval):** `ngfnzvtzlwimpspfsjzi`
-- **Production Vercel Deployment (unchanged — awaiting explicit approval):** `https://campus-connect-teal-eta.vercel.app`
-- **Status:** **Locally implemented and fully verified. Production migration (`20261220001300_item_availability_management.sql`) and `origin/main` push pending explicit user approval.**
+- **Repository:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`, feature commit `127d44e`)
+- **Production Supabase Project:** `ngfnzvtzlwimpspfsjzi` (**15/15 migrations synchronized**)
+- **Production Vercel Deployment:** `https://campus-connect-teal-eta.vercel.app` (live verified on `127d44e`)
+- **Status:** **Implemented, locally verified, migrated to production, deployed to Vercel, and live-verified.**
 
 ---
 
@@ -60,9 +60,27 @@
 
 ---
 
-## 3. Production Status & Carry-Forward Notes
+## 3. Production Migration & Live Deployment Verification Results
 
-- **Production Supabase (`ngfnzvtzlwimpspfsjzi`)**: Unchanged. Migration `20261220001300_item_availability_management.sql` has **not** been applied to production yet.
-- **Git / Vercel (`origin/main`)**: Unchanged. Step 25 changes remain uncommitted locally awaiting explicit user approval.
-- **Carry-Forward Dependency Advisory**: Documented transitive `postcss` advisory under `next@15.5.31` (requires major Next.js 16 upgrade) and Next.js 15 `next lint` deprecation notice remain documented without unapproved major framework upgrades.
-- **Out of Scope**: Step 26 (Announcements & Offers), Step 27 (Supabase Realtime), Step 41 (Automated notifications), and food ordering/cart/payments remain cleanly deferred.
+| Production Check | Result |
+| --- | --- |
+| Linked Supabase Project (`npx supabase projects list`) | Confirmed `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`, `ACTIVE_HEALTHY`, `linked: true`) |
+| Pre-Migration Compatibility Check (`--read-only`) | `catalog_items = 0`, `catalog_categories = 0`; 100% compatible with Step 25 constraints |
+| Migration Dry Run (`npx supabase db push --remote --dry-run`) | Confirmed only `20261220001300_item_availability_management.sql` pending |
+| Production Migration Applied (`npx supabase db push --remote --yes`) | Applied cleanly; `npx supabase migration list --remote` confirmed **15/15 migrations synchronized** (`20261220000100`–`20261220001300`) |
+| Remote RLS & FORCE RLS Audit (`--read-only`) | **20/20** `public` tables verified `rowsecurity = true` AND `relforcerowsecurity = true` |
+| Remote History Immutability & Anti-Forgery Grants | `catalog_availability_history`: `anon SELECT = false`, `authenticated SELECT = true`, `INSERT/UPDATE/DELETE = false`; `catalog_items`: `authenticated UPDATE` denied on `availability_updated_at` & `availability_updated_by`, granted on `availability_message` & `expected_restock_at` |
+| Remote Enum, Triggers, Constraints & RPCs | `availability_status` enum = `[available, low_stock, out_of_stock, temporarily_unavailable, unknown]`; triggers `catalog_items_02_guard_availability`, `catalog_items_record_availability_history`, `catalog_items_audit_admin_mutation` active; `shop_admin_events_event_type_check` includes `'availability_updated'`; `update_catalog_item_availability` & `bulk_update_catalog_availability` verified `SECURITY DEFINER`, `owner = postgres`, `search_path = pg_catalog`, `authenticated EXECUTE = true`, `anon EXECUTE = false` |
+| Production Data & Private Storage Integrity | Preserved unchanged: `auth_users = 3`, `profiles = 3`, `shops = 1`, `assignments = 1`, `catalog_categories = 0`, `catalog_items = 0`, `price_history = 0`, `business_hours = 0`, `hours_exceptions = 0`, `live_status = 0`, `status_history = 0`, `avail_history = 0`, `storage.objects = 0`, private `campus-images` bucket (`public = false`) intact |
+| GitHub Remote (`origin/main`) | Commit `127d44e` pushed to `https://github.com/satyabrata695/NITR-campus-connect.git` |
+| Live Vercel Deployment (`https://campus-connect-teal-eta.vercel.app`) | Verified live (`x-vercel-id: bom1::iad1::zb8hl-1798443907391-91b06e5075b9`) |
+| Live `/api/health/supabase` | `200` — `"status": "connected"`, `reachable: true`, `apiKeyAccepted: true` |
+| Live Public Routes & Caramel Theme Preservation | `/` (`200`), `/shops` (`200`); NITR logo watermark, Manrope / Bodoni Moda Italic / Inter font variables, Liquid Pour SVG, and Step 24/25 status copy verified live; unpublished draft shop remains private |
+| Live Protected Availability Routes | `/shopkeeper/shops/<uuid>/availability` & `/admin/shops/<uuid>/availability` return `307` to `/login?next=...` with `Cache-Control: private, no-store` |
+| Behaviour Invariants Confirmed | Sold-out items retain prices & descriptions, expected restock timestamps are displayed as IST estimates without auto-confirming availability, and closed-shop notices remain distinct from item stock availability (verified via 100/100 unit tests, Step 25 local integration, and interactive Chrome checks) |
+
+### Carry-Forward Notes
+
+- **Dependency Advisory**: Documented transitive `postcss` advisory under `next@15.5.31` (requires major Next.js 16 upgrade) and Next.js 15 `next lint` deprecation notice remain documented without unapproved major framework upgrades.
+- **No Production Test Fixtures**: Zero temporary production users, shops, items, or availability records were created.
+- **Out of Scope**: Step 26 (Announcements & Offers), Step 27 (Supabase Realtime), Step 41 (Automated notifications), and food ordering/cart/payments remain deferred until explicitly approved.
