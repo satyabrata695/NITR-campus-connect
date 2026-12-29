@@ -532,12 +532,21 @@ export function ShopOverviewView({
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 font-heading text-lg">
-              <Megaphone className="h-5 w-5 text-accent" aria-hidden="true" />
-              <span>Announcements ({shop.announcements.length})</span>
-            </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 font-heading text-lg">
+                <Megaphone className="h-5 w-5 text-accent" aria-hidden="true" />
+                <span>Announcements &amp; Offers ({shop.announcements.length})</span>
+              </CardTitle>
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/shopkeeper/shops/${shop.shopId}/announcements`}>
+                  <span>Manage announcements</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
             <CardDescription className="text-xs">
-              Publishing and editing announcements will launch in Step 26.
+              Publish notices, daily specials, and limited-time promotional
+              offers for students.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">

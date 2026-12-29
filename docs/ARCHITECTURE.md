@@ -137,13 +137,14 @@ NITR campus connect/
 | `/shopkeeper/shops/[shopId]/pricing` | Manage item pricing and availability toggles |
 | `/shopkeeper/shops/[shopId]/hours` | Manage regular and holiday operating hours |
 | `/shopkeeper/shops/[shopId]/status` | Toggle live open/closed and availability status (Realtime) |
-| `/shopkeeper/shops/[shopId]/announcements` | Publish shop-specific announcements |
+| `/shopkeeper/shops/[shopId]/announcements` | Manage shop notices, scheduled publication, promotional offers, and private announcement images |
 
 ### Admin Dashboard (`src/app/admin/`) — Authenticated (`admin`)
 | Route | Purpose |
 | --- | --- |
 | `/admin` | Platform metrics and moderation overview |
 | `/admin/shops` | Create, verify, suspend, and manage all shops |
+| `/admin/shops/[shopId]/announcements` | Review, unpublish, archive, and audit shop announcements and offers |
 | `/admin/shopkeeper-requests` | Review, approve, or reject shopkeeper onboarding/assignment requests |
 | `/admin/shopkeepers` | Manage shopkeeper accounts and shop assignments |
 | `/admin/users` | Manage platform users and role assignments |

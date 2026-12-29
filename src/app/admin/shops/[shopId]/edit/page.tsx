@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   History,
+  Megaphone,
   PackageCheck,
   Radio,
   ShieldCheck,
@@ -147,6 +148,12 @@ export default async function AdminEditShopPage({
               <Link href={`/admin/shops/${shop.id}/availability`}>
                 <PackageCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Manage availability</span>
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/admin/shops/${shop.id}/announcements`}>
+                <Megaphone className="h-4 w-4" aria-hidden="true" />
+                <span>Manage announcements</span>
               </Link>
             </Button>
             {pubMeta.isPubliclyDiscoverable && (

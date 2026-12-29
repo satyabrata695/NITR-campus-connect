@@ -43,7 +43,8 @@ timezone setting.
 | shop_business_hours | Weekly opening sessions or explicit closed-day records |
 | shop_hours_exceptions | Dated replacement sessions or explicit whole-day closures |
 | shop_live_status | Optional one-to-one current manual status override |
-| shop_announcements | Shop-owned notices/offers with publication state and validity window |
+| shop_announcements | Shop-owned notices/offers with publication state, schedule, moderation metadata, and validity window |
+| shop_announcement_items | Same-shop announcement/offer links to catalogue items and optional per-item promotional prices |
 | shop_media | Shop-owned storage references, gallery ordering and optional unique cover |
 
 ```mermaid
@@ -63,6 +64,8 @@ erDiagram
   SHOPS ||--o{ SHOP_HOURS_EXCEPTIONS : overrides
   SHOPS ||--o| SHOP_LIVE_STATUS : reports
   SHOPS ||--o{ SHOP_ANNOUNCEMENTS : publishes
+  SHOP_ANNOUNCEMENTS ||--o{ SHOP_ANNOUNCEMENT_ITEMS : includes
+  CATALOG_ITEMS ||--o{ SHOP_ANNOUNCEMENT_ITEMS : promoted
   SHOPS ||--o{ SHOP_MEDIA : illustrates
 ```
 

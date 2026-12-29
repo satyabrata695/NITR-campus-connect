@@ -1,5 +1,13 @@
 import "server-only";
 import { cache } from "react";
+import {
+  computePromotionalItemPrice,
+  formatOfferHeadlineBadge,
+  resolveEffectivePromotionalPrice,
+  type ActiveOfferCandidate,
+  type AnnouncementCategory,
+  type DiscountType,
+} from "@/features/announcements/lib/announcements-validation";
 import { getAuthorizedImageUrls } from "@/features/media/lib/authorized-url";
 import { getSupabasePublicConfigStatus } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -160,9 +168,22 @@ type AnnouncementDbRow = Pick<
   | "title"
   | "content"
   | "announcement_type"
+  | "category"
+  | "publication_status"
+  | "is_pinned"
+  | "discount_type"
+  | "discount_value"
+  | "promo_badge"
+  | "image_storage_path"
+  | "image_alt_text"
   | "starts_at"
   | "expires_at"
   | "updated_at"
+>;
+
+type AnnouncementItemDbRow = Pick<
+  Tables<"shop_announcement_items">,
+  "announcement_id" | "catalog_item_id" | "promo_price"
 >;
 
 type ShopIdRow = Pick<Tables<"shops">, "id">;
@@ -602,13 +623,14 @@ export async function getPublicHomepageData(
       client
         .from("shop_announcements")
         .select(
-          "id, shop_id, title, content, announcement_type, starts_at, expires_at, updated_at"
+          "id, shop_id, title, content, announcement_type, category, publication_status, is_pinned, discount_type, discount_value, promo_badge, image_storage_path, image_alt_text, starts_at, expires_at, updated_at"
         )
         .eq("publication_status", "published")
         .lte("starts_at", nowIso)
         .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        .order("is_pinned", { ascending: false })
         .order("starts_at", { ascending: false })
-        .limit(6),
+        .limit(8),
     ]);
 
     if (
@@ -696,10 +718,18 @@ export async function getPublicHomepageData(
       .filter((s): s is PublicShopSummary => Boolean(s))
       .slice(0, 3);
 
-    const announcements: PublicShopAnnouncement[] = announcementRows
+    const visibleAnnouncements = announcementRows
       .filter((a) => summaryById.has(a.shop_id))
-      .slice(0, 4)
-      .map((a) => {
+      .slice(0, 4);
+
+    const annImgMap = await getAuthorizedImageUrls(
+      visibleAnnouncements
+        .map((a) => a.image_storage_path)
+        .filter((p): p is string => Boolean(p))
+    );
+
+    const announcements: PublicShopAnnouncement[] = visibleAnnouncements.map(
+      (a) => {
         const shop = summaryById.get(a.shop_id);
         return {
           id: a.id,
@@ -709,11 +739,26 @@ export async function getPublicHomepageData(
           title: a.title,
           content: a.content,
           announcementType: a.announcement_type,
+          category: a.category,
+          isPinned: a.is_pinned,
+          headlineBadge: formatOfferHeadlineBadge({
+            category: a.category,
+            discountType: a.discount_type,
+            discountValue: a.discount_value,
+            promoBadge: a.promo_badge,
+          }),
+          discountType: a.discount_type,
+          discountValue: a.discount_value,
+          imageUrl: a.image_storage_path
+            ? (annImgMap.get(a.image_storage_path)?.url ?? null)
+            : null,
+          imageAltText: a.image_alt_text,
           startsAt: a.starts_at,
           expiresAt: a.expires_at,
           updatedAt: a.updated_at,
         };
-      });
+      }
+    );
 
     return {
       ok: true,
@@ -1095,14 +1140,15 @@ async function fetchPublicShopBySlug(
       client
         .from("shop_announcements")
         .select(
-          "id, shop_id, title, content, announcement_type, starts_at, expires_at, updated_at"
+          "id, shop_id, title, content, announcement_type, category, publication_status, is_pinned, discount_type, discount_value, promo_badge, image_storage_path, image_alt_text, starts_at, expires_at, updated_at"
         )
         .eq("shop_id", shop.id)
         .eq("publication_status", "published")
         .lte("starts_at", nowIso)
         .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        .order("is_pinned", { ascending: false })
         .order("starts_at", { ascending: false })
-        .limit(10),
+        .limit(20),
       client
         .from("shop_media")
         .select(
@@ -1158,14 +1204,34 @@ async function fetchPublicShopBySlug(
     ).filter((item) => activeCatalogCategoryIds.has(item.catalog_category_id));
     const activeItemIds = new Set(activeRawItems.map((i) => i.id));
 
+    const rawAnnouncements = (announcementsRes.data ?? []) as AnnouncementDbRow[];
+    let rawAnnouncementLinks: AnnouncementItemDbRow[] = [];
+    if (rawAnnouncements.length > 0) {
+      const linksRes = await client
+        .from("shop_announcement_items")
+        .select("announcement_id, catalog_item_id, promo_price")
+        .eq("shop_id", shop.id)
+        .in(
+          "announcement_id",
+          rawAnnouncements.map((a) => a.id)
+        );
+      if (linksRes.error) return dbError();
+      rawAnnouncementLinks = (linksRes.data ?? []) as AnnouncementItemDbRow[];
+    }
+
     // Only keep media for shop-level slots or verified active catalog items.
     const eligibleMediaRows = ((mediaRes.data ?? []) as MediaDbRow[]).filter(
       (m) => m.catalog_item_id === null || activeItemIds.has(m.catalog_item_id)
     );
 
-    const signedUrlMap = await getAuthorizedImageUrls(
-      eligibleMediaRows.map((m) => m.storage_path)
-    );
+    const allImagePathsToSign = [
+      ...eligibleMediaRows.map((m) => m.storage_path),
+      ...rawAnnouncements
+        .map((a) => a.image_storage_path)
+        .filter((p): p is string => Boolean(p)),
+    ];
+
+    const signedUrlMap = await getAuthorizedImageUrls(allImagePathsToSign);
 
     const mappedMedia: PublicShopMedia[] = eligibleMediaRows.map((m) => {
       const signed = signedUrlMap.get(m.storage_path);
@@ -1203,26 +1269,66 @@ async function fetchPublicShopBySlug(
       }
     }
 
-    const catalogItems: PublicCatalogItem[] = activeRawItems.map((item) => ({
-      id: item.id,
-      categoryId: item.catalog_category_id,
-      name: item.name,
-      description: item.description,
-      itemType: item.item_type,
-      price: item.price,
-      originalPrice: item.original_price,
-      currency: item.currency || "INR",
-      unit: item.unit,
-      availabilityStatus: item.availability_status,
-      availabilityMessage: item.availability_message,
-      expectedRestockAt: item.expected_restock_at,
-      availabilityUpdatedAt: item.availability_updated_at,
-      dietaryType: item.dietary_type,
-      isFeatured: item.is_featured,
-      sortOrder: item.sort_order,
-      priceUpdatedAt: item.price_updated_at,
-      image: itemImageMap.get(item.id) ?? null,
-    }));
+    // Index active offer candidates per catalog item for deterministic promotional pricing
+    const announcementById = new Map(rawAnnouncements.map((a) => [a.id, a]));
+    const offersByItemId = new Map<string, ActiveOfferCandidate[]>();
+    const linksByAnnouncementId = new Map<string, AnnouncementItemDbRow[]>();
+
+    for (const lnk of rawAnnouncementLinks) {
+      const list = linksByAnnouncementId.get(lnk.announcement_id) ?? [];
+      list.push(lnk);
+      linksByAnnouncementId.set(lnk.announcement_id, list);
+
+      const ann = announcementById.get(lnk.announcement_id);
+      if (ann && ann.announcement_type === "offer") {
+        const candidates = offersByItemId.get(lnk.catalog_item_id) ?? [];
+        candidates.push({
+          announcementId: ann.id,
+          title: ann.title,
+          category: ann.category as AnnouncementCategory,
+          promoBadge: ann.promo_badge,
+          discountType: ann.discount_type as DiscountType | null,
+          discountValue: ann.discount_value,
+          itemPromoPrice: lnk.promo_price,
+          publicationStatus: ann.publication_status,
+          startsAt: ann.starts_at,
+          expiresAt: ann.expires_at,
+        });
+        offersByItemId.set(lnk.catalog_item_id, candidates);
+      }
+    }
+
+    const activeRawItemById = new Map(activeRawItems.map((i) => [i.id, i]));
+
+    const catalogItems: PublicCatalogItem[] = activeRawItems.map((item) => {
+      const resolved = resolveEffectivePromotionalPrice(
+        { price: item.price, originalPrice: item.original_price },
+        offersByItemId.get(item.id) ?? [],
+        now
+      );
+
+      return {
+        id: item.id,
+        categoryId: item.catalog_category_id,
+        name: item.name,
+        description: item.description,
+        itemType: item.item_type,
+        price: resolved.effectivePrice,
+        originalPrice: resolved.effectiveOriginalPrice,
+        currency: item.currency || "INR",
+        unit: item.unit,
+        availabilityStatus: item.availability_status,
+        availabilityMessage: item.availability_message,
+        expectedRestockAt: item.expected_restock_at,
+        availabilityUpdatedAt: item.availability_updated_at,
+        activePromotion: resolved.activeOffer,
+        dietaryType: item.dietary_type,
+        isFeatured: item.is_featured,
+        sortOrder: item.sort_order,
+        priceUpdatedAt: item.price_updated_at,
+        image: itemImageMap.get(item.id) ?? null,
+      };
+    });
 
     let startingPrice: number | null = null;
     let startingPriceCurrency = "INR";
@@ -1254,20 +1360,61 @@ async function fetchPublicShopBySlug(
       now,
     });
 
-    const announcements: PublicShopAnnouncement[] = (
-      (announcementsRes.data ?? []) as AnnouncementDbRow[]
-    ).map((a) => ({
-      id: a.id,
-      shopId: a.shop_id,
-      shopSlug: shop.slug,
-      shopName: shop.name,
-      title: a.title,
-      content: a.content,
-      announcementType: a.announcement_type,
-      startsAt: a.starts_at,
-      expiresAt: a.expires_at,
-      updatedAt: a.updated_at,
-    }));
+    const announcements: PublicShopAnnouncement[] = rawAnnouncements.map((a) => {
+      const linkedItems = (linksByAnnouncementId.get(a.id) ?? [])
+        .map((lnk) => {
+          const it = activeRawItemById.get(lnk.catalog_item_id);
+          if (!it) return null;
+          const baseRegular = it.original_price ?? it.price;
+          const calc =
+            a.announcement_type === "offer" && a.discount_type
+              ? computePromotionalItemPrice({
+                  baseRegularPrice: baseRegular,
+                  discountType: a.discount_type as DiscountType,
+                  discountValue: a.discount_value,
+                  itemPromoPrice: lnk.promo_price,
+                })
+              : null;
+          return {
+            itemId: it.id,
+            name: it.name,
+            regularPrice: baseRegular,
+            promoPrice: calc?.ok ? calc.promoPrice : it.price,
+            savingsAmount: calc?.ok ? calc.savingsAmount : null,
+            savingsPercent: calc?.ok ? calc.savingsPercent : null,
+            availabilityStatus: it.availability_status,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      return {
+        id: a.id,
+        shopId: a.shop_id,
+        shopSlug: shop.slug,
+        shopName: shop.name,
+        title: a.title,
+        content: a.content,
+        announcementType: a.announcement_type,
+        category: a.category,
+        isPinned: a.is_pinned,
+        headlineBadge: formatOfferHeadlineBadge({
+          category: a.category,
+          discountType: a.discount_type,
+          discountValue: a.discount_value,
+          promoBadge: a.promo_badge,
+        }),
+        discountType: a.discount_type,
+        discountValue: a.discount_value,
+        imageUrl: a.image_storage_path
+          ? (signedUrlMap.get(a.image_storage_path)?.url ?? null)
+          : null,
+        imageAltText: a.image_alt_text,
+        startsAt: a.starts_at,
+        expiresAt: a.expires_at,
+        updatedAt: a.updated_at,
+        linkedItems,
+      };
+    });
 
     const zoneRow = (zoneRes.data ?? null) as ZoneRow | null;
 

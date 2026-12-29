@@ -102,6 +102,16 @@ export interface PublicShopMedia {
   signedUrlExpiresAt: number | null;
 }
 
+export interface PublicShopAnnouncementLinkedItem {
+  itemId: string;
+  name: string;
+  regularPrice: number | null;
+  promoPrice: number | null;
+  savingsAmount: number | null;
+  savingsPercent: number | null;
+  availabilityStatus: DbAvailabilityStatus;
+}
+
 export interface PublicShopAnnouncement {
   id: string;
   shopId: string;
@@ -110,9 +120,17 @@ export interface PublicShopAnnouncement {
   title: string;
   content: string;
   announcementType: DbAnnouncementType;
+  category?: string;
+  isPinned?: boolean;
+  headlineBadge?: string;
+  discountType?: string | null;
+  discountValue?: number | null;
+  imageUrl?: string | null;
+  imageAltText?: string | null;
   startsAt: string;
   expiresAt: string | null;
   updatedAt: string;
+  linkedItems?: PublicShopAnnouncementLinkedItem[];
 }
 
 export interface PublicShopSummary {
@@ -180,6 +198,14 @@ export interface PublicCatalogItem {
   availabilityMessage?: string | null;
   expectedRestockAt?: string | null;
   availabilityUpdatedAt?: string | null;
+  activePromotion?: {
+    announcementId: string;
+    title: string;
+    badgeLabel: string;
+    savingsAmount: number | null;
+    savingsPercent: number | null;
+    expiresAt: string | null;
+  } | null;
   image: {
     url: string | null;
     altText: string;

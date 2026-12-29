@@ -454,46 +454,135 @@ export type Database = {
           },
         ]
       }
+      shop_announcement_items: {
+        Row: {
+          announcement_id: string
+          catalog_item_id: string
+          created_at: string
+          id: string
+          promo_price: number | null
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          catalog_item_id: string
+          created_at?: string
+          id?: string
+          promo_price?: number | null
+          shop_id: string
+        }
+        Update: {
+          announcement_id?: string
+          catalog_item_id?: string
+          created_at?: string
+          id?: string
+          promo_price?: number | null
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_announcement_items_announcement_same_shop_fk"
+            columns: ["shop_id", "announcement_id"]
+            isOneToOne: false
+            referencedRelation: "shop_announcements"
+            referencedColumns: ["shop_id", "id"]
+          },
+          {
+            foreignKeyName: "shop_announcement_items_item_same_shop_fk"
+            columns: ["shop_id", "catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_items"
+            referencedColumns: ["shop_id", "id"]
+          },
+          {
+            foreignKeyName: "shop_announcement_items_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_announcements: {
         Row: {
           announcement_type: Database["public"]["Enums"]["announcement_type"]
+          category: string
           content: string
           created_at: string
           created_by: string | null
+          discount_type: string | null
+          discount_value: number | null
           expires_at: string | null
           id: string
+          image_alt_text: string | null
+          image_storage_path: string | null
+          is_pinned: boolean
+          moderated_at: string | null
+          moderated_by: string | null
+          moderation_note: string | null
+          promo_badge: string | null
           publication_status: Database["public"]["Enums"]["publication_status"]
+          published_at: string | null
           shop_id: string
+          show_upcoming_publicly: boolean
           starts_at: string
           title: string
           updated_at: string
+          updated_by: string | null
         }
         ComputedFields: never
         Insert: {
           announcement_type?: Database["public"]["Enums"]["announcement_type"]
+          category?: string
           content: string
           created_at?: string
           created_by?: string | null
+          discount_type?: string | null
+          discount_value?: number | null
           expires_at?: string | null
           id?: string
+          image_alt_text?: string | null
+          image_storage_path?: string | null
+          is_pinned?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_note?: string | null
+          promo_badge?: string | null
           publication_status?: Database["public"]["Enums"]["publication_status"]
+          published_at?: string | null
           shop_id: string
+          show_upcoming_publicly?: boolean
           starts_at?: string
           title: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           announcement_type?: Database["public"]["Enums"]["announcement_type"]
+          category?: string
           content?: string
           created_at?: string
           created_by?: string | null
+          discount_type?: string | null
+          discount_value?: number | null
           expires_at?: string | null
           id?: string
+          image_alt_text?: string | null
+          image_storage_path?: string | null
+          is_pinned?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_note?: string | null
+          promo_badge?: string | null
           publication_status?: Database["public"]["Enums"]["publication_status"]
+          published_at?: string | null
           shop_id?: string
+          show_upcoming_publicly?: boolean
           starts_at?: string
           title?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -1403,6 +1492,37 @@ export type Database = {
         }
         Returns: Json
       }
+      save_shop_announcement: {
+        Args: {
+          announcement_id?: string | null
+          check_concurrency?: boolean
+          expected_updated_at?: string | null
+          p_announcement_type?: Database["public"]["Enums"]["announcement_type"]
+          p_category?: string
+          p_content?: string | null
+          p_discount_type?: string | null
+          p_discount_value?: number | null
+          p_expires_at?: string | null
+          p_is_pinned?: boolean
+          p_linked_items?: Json
+          p_promo_badge?: string | null
+          p_publication_status?: Database["public"]["Enums"]["publication_status"]
+          p_show_upcoming_publicly?: boolean
+          p_starts_at?: string | null
+          p_title?: string | null
+          target_shop: string
+        }
+        Returns: Json
+      }
+      set_shop_announcement_image: {
+        Args: {
+          announcement_id: string
+          new_alt_text?: string | null
+          new_storage_path?: string | null
+          target_shop: string
+        }
+        Returns: Json
+      }
       set_shop_cover_image: {
         Args: { target_media: string; target_shop: string }
         Returns: boolean
@@ -1416,6 +1536,18 @@ export type Database = {
           new_message?: string | null
           new_status: Database["public"]["Enums"]["operational_status"]
           target_shop: string
+        }
+        Returns: Json
+      }
+      transition_shop_announcement: {
+        Args: {
+          announcement_id: string
+          check_concurrency?: boolean
+          expected_updated_at?: string | null
+          moderation_note?: string | null
+          new_expires_at?: string | null
+          target_shop: string
+          transition_action: string
         }
         Returns: Json
       }

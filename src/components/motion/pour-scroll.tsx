@@ -25,6 +25,15 @@ export function PourReveal({
 }: PourRevealProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [visible, setVisible] = React.useState(false);
+  const [effectiveDelay, setEffectiveDelay] = React.useState(delayMs);
+
+  React.useEffect(() => {
+    if (window.innerWidth < 640) {
+      setEffectiveDelay(Math.min(delayMs, 90));
+    } else {
+      setEffectiveDelay(delayMs);
+    }
+  }, [delayMs]);
 
   React.useEffect(() => {
     const el = ref.current;
@@ -59,11 +68,6 @@ export function PourReveal({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  const effectiveDelay =
-    typeof window !== "undefined" && window.innerWidth < 640
-      ? Math.min(delayMs, 90)
-      : delayMs;
 
   return (
     <div

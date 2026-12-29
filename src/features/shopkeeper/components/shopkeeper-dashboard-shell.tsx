@@ -19,7 +19,6 @@ import {
   User,
   UtensilsCrossed,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -53,10 +52,6 @@ interface ShopkeeperDashboardShellProps {
   };
   children: React.ReactNode;
 }
-
-const UPCOMING_NAV_MODULES = [
-  { label: "Announcements & Offers", icon: Megaphone, step: "Step 26" },
-] as const;
 
 export function ShopkeeperDashboardShell({
   shops,
@@ -95,6 +90,9 @@ export function ShopkeeperDashboardShell({
   const isOnAvailabilityRoute = Boolean(
     matchedShopId && pathname.endsWith("/availability")
   );
+  const isOnAnnouncementsRoute = Boolean(
+    matchedShopId && pathname.endsWith("/announcements")
+  );
 
   function handleSwitchShop(nextShopId: string) {
     if (!nextShopId || !shops.some((s) => s.shopId === nextShopId)) return;
@@ -113,7 +111,9 @@ export function ShopkeeperDashboardShell({
                 ? `/shopkeeper/shops/${nextShopId}/status`
                 : isOnAvailabilityRoute
                   ? `/shopkeeper/shops/${nextShopId}/availability`
-                  : `/shopkeeper/shops/${nextShopId}`;
+                  : isOnAnnouncementsRoute
+                    ? `/shopkeeper/shops/${nextShopId}/announcements`
+                    : `/shopkeeper/shops/${nextShopId}`;
     router.push(target);
   }
 
@@ -170,6 +170,13 @@ export function ShopkeeperDashboardShell({
           icon: PackageCheck,
           active:
             pathname === `/shopkeeper/shops/${activeShop.shopId}/availability`,
+        },
+        {
+          label: "Announcements & Offers",
+          href: `/shopkeeper/shops/${activeShop.shopId}/announcements`,
+          icon: Megaphone,
+          active:
+            pathname === `/shopkeeper/shops/${activeShop.shopId}/announcements`,
         },
         {
           label: "Photos & Gallery",
@@ -291,36 +298,6 @@ export function ShopkeeperDashboardShell({
           );
         })}
       </nav>
-
-      {/* Upcoming modules (honestly non-interactive until Steps 20-26) */}
-      <div className="space-y-1">
-        <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Upcoming tools
-        </p>
-        <div className="space-y-0.5">
-          {UPCOMING_NAV_MODULES.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <div
-                key={mod.label}
-                aria-disabled="true"
-                className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground/75 select-none"
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{mod.label}</span>
-                </span>
-                <Badge
-                  variant="outline"
-                  className="px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
-                >
-                  Soon
-                </Badge>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
       {/* Account & logout footer */}
       <div className="mt-auto space-y-2 border-t border-border pt-4">

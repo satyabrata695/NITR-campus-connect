@@ -33,6 +33,23 @@ closed. A valid Auth session alone is not authorization. Request-local React cac
 deduplicates reads within a render only; later requests fetch current database state.
 Every future API or Server Action must call a guard independently of layout/nav.
 
+## Step 26 announcements and offers
+
+`announcements:manage-assigned` authorizes an active shopkeeper only for an
+actively assigned, nonarchived shop; `announcements:manage-any` is reserved for
+active administrators. Server actions check the live authorization context, and
+the database RPCs independently enforce active account and shop authority.
+Anonymous/student direct writes are revoked. Announcement-item relationships
+are same-shop composite foreign keys and are writable only inside the guarded
+RPC transaction. The public Storage helper permits announcement image reads
+only to an authorized manager or to visitors when the matching announcement is
+published, visible in its time window, and owned by a public shop.
+
+Administrator moderation actions require `content:moderate`, record the
+moderator and private reason, and insert an audit event atomically. See
+[ANNOUNCEMENTS_AND_OFFERS.md](ANNOUNCEMENTS_AND_OFFERS.md) for feature details
+and [STEP_26_REPORT.md](STEP_26_REPORT.md) for verification status.
+
 ## Permission matrix
 
 | Permission class | Student/contributor | Shopkeeper | Admin |

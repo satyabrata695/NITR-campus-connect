@@ -43,7 +43,16 @@ export function isOwnedShopPath(shopId: string, path: string): boolean {
   return new RegExp(`^shops/${shopId}/(?:(?:cover|gallery|menus)|items/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\\.webp$`).test(path);
 }
 
-export function isOwnedAvatarPath(userId: string, path: string): boolean {
+export function isOwnedAnnouncementPath(shopId: string, announcementId: string, path: string): boolean {
+  const uuidRe = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+  if (!uuidRe.test(shopId) || !uuidRe.test(announcementId)) return false;
+  return new RegExp(`^shops/${shopId}/announcements/${announcementId}/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\\.webp$`).test(path);
+}
+
+export function isOwnedAvatarPath(userId: string): boolean;
+export function isOwnedAvatarPath(userId: string, path: string): boolean;
+export function isOwnedAvatarPath(userId: string, path?: string): boolean {
+  if (!path) return false;
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(userId)) return false;
   return new RegExp(`^users/${userId}/avatar/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\\.webp$`).test(path);
 }

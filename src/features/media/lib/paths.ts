@@ -17,6 +17,12 @@ export function shopImagePath(shopId: string, kind: "cover" | "gallery" | "menu"
   return `shops/${shopId}/${folder}/${crypto.randomUUID()}.webp`;
 }
 
+export function announcementImagePath(shopId: string, announcementId: string): string {
+  assertUuid(shopId);
+  assertUuid(announcementId);
+  return `shops/${shopId}/announcements/${announcementId}/${crypto.randomUUID()}.webp`;
+}
+
 export function avatarImagePath(userId: string): string {
   assertUuid(userId);
   return `users/${userId}/avatar/${crypto.randomUUID()}.webp`;

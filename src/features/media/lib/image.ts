@@ -1,12 +1,13 @@
 import sharp from "sharp";
 
-export type ImagePurpose = "cover" | "gallery" | "menu" | "item" | "avatar";
+export type ImagePurpose = "cover" | "gallery" | "menu" | "item" | "avatar" | "announcement";
 
 const rules: Record<ImagePurpose, { inputBytes: number; maxEdge: number; quality: number }> = {
   cover: { inputBytes: 5 * 1024 * 1024, maxEdge: 1600, quality: 82 },
   gallery: { inputBytes: 5 * 1024 * 1024, maxEdge: 1600, quality: 82 },
   menu: { inputBytes: 8 * 1024 * 1024, maxEdge: 2400, quality: 88 },
   item: { inputBytes: 5 * 1024 * 1024, maxEdge: 1000, quality: 82 },
+  announcement: { inputBytes: 5 * 1024 * 1024, maxEdge: 1600, quality: 82 },
   avatar: { inputBytes: 2 * 1024 * 1024, maxEdge: 512, quality: 82 },
 };
 

@@ -8,6 +8,7 @@ import {
   Package,
   Search,
   Sparkles,
+  Tag,
   Utensils,
   Wrench,
   X,
@@ -397,6 +398,12 @@ export function PublicShopCatalogSection({
                               {item.itemType === "food" && item.dietaryType ? (
                                 <DietaryIndicator dietary={item.dietaryType} />
                               ) : null}
+                              {item.activePromotion ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                                  <Tag className="h-3 w-3" aria-hidden="true" />
+                                  {item.activePromotion.badgeLabel}
+                                </span>
+                              ) : null}
                               {item.isFeatured ? (
                                 <span className="inline-flex items-center gap-1 rounded-full border border-status-featured-border bg-status-featured-bg px-2 py-0.5 text-[11px] font-medium text-status-featured">
                                   <Sparkles
@@ -471,6 +478,17 @@ export function PublicShopCatalogSection({
                             ) : null}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                            {item.activePromotion?.expiresAt ? (
+                              <span className="inline-flex items-center gap-1 tabular-nums text-accent">
+                                <CalendarClock
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                                {`Offer valid until ${formatCampusTimestamp(
+                                  item.activePromotion.expiresAt
+                                )} IST`}
+                              </span>
+                            ) : null}
                             {item.availabilityUpdatedAt ? (
                               <span className="inline-flex items-center gap-1 tabular-nums">
                                 <Clock className="h-3 w-3" aria-hidden="true" />
