@@ -44,6 +44,7 @@ export default async function ShopkeeperLayout({
 
   return (
     <ShopkeeperDashboardShell
+      userId={context.user_id}
       shops={switcherShops}
       account={
         header.account ?? {

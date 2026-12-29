@@ -5,6 +5,8 @@ import { PageContainer } from "@/components/layout/page-container";
 import { ErrorState } from "@/components/layout/state-blocks";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_ROUTES } from "@/config/routes";
+import { PublicRealtimeSync } from "@/features/realtime/components/public-realtime-sync";
+import { publicShopTopic } from "@/features/realtime/lib/realtime-types";
 import { PublicShopAdditionalSections } from "@/features/shops/components/public-shop-additional-sections";
 import { PublicShopCatalogSection } from "@/features/shops/components/public-shop-catalog-section";
 import { PublicShopDetailHeader } from "@/features/shops/components/public-shop-detail-header";
@@ -69,10 +71,25 @@ export default async function ShopDetailPage({
   }
 
   const shop = result.data;
+  const evaluatedAtIso = new Date().toISOString();
+  const transitionTimestamps: Array<string | null | undefined> = [
+    shop.effectiveStatus.expiresAt,
+    shop.effectiveStatus.nextTransitionIso,
+    ...shop.announcements.flatMap((a) => [a.startsAt, a.expiresAt]),
+  ];
 
   return (
     <main>
-      <PublicShopDetailHeader shop={shop} />
+      <PublicShopDetailHeader
+        shop={shop}
+        realtimeSlot={
+          <PublicRealtimeSync
+            topic={publicShopTopic(shop.id)}
+            evaluatedAtIso={evaluatedAtIso}
+            transitionTimestamps={transitionTimestamps}
+          />
+        }
+      />
 
       <section className="py-8 sm:py-10">
         <PageContainer>

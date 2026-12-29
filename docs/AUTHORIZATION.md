@@ -225,3 +225,22 @@ at the database mutation level before real management features launch.
 > `public.shop_admin_events` (`event_type = 'availability_updated'`). See
 > [ITEM_AVAILABILITY_MANAGEMENT.md](ITEM_AVAILABILITY_MANAGEMENT.md) and
 > [STEP_25_REPORT.md](STEP_25_REPORT.md).
+>
+> **Step 26 update:** `20261220001400_announcements_and_offers.sql` enforces
+> `campus_private.manage_shop` across announcement/offer CRUD, private image
+> attachment, and transitions, restricts `moderate_unpublish`/`moderate_archive`
+> strictly to `campus_private.is_admin()` with atomic `shop_admin_events`
+> auditing, excludes private moderation and actor columns from `anon` `SELECT`
+> grants, and revokes legacy `admin_set_announcement_state`.
+>
+> **Step 27 update:** `20261220001500_realtime_broadcast_foundation.sql` enforces
+> read-only Realtime channel authorization on `realtime.messages` (`SELECT` only,
+> zero client `INSERT` policies): `public:campus` and published-only
+> `public:shop:<uuid>` for `anon`/`authenticated`; `manage:shop:<uuid>` gated by
+> `campus_private.manage_shop`; `manage:user:<uid>` gated by `(select auth.uid())`
+> and `campus_private.active_role()`; and `manage:admin` gated by
+> `campus_private.is_admin()`. Live assignment revocation or account suspension
+> emits a private `permissions` signal and triggers `/api/realtime/session-check`
+> to tear down unauthorized subscriptions immediately. See
+> [REALTIME_ARCHITECTURE.md](REALTIME_ARCHITECTURE.md) and
+> [STEP_27_REPORT.md](STEP_27_REPORT.md).

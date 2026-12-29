@@ -29,10 +29,13 @@ import {
 } from "@/components/ui/sheet";
 import { siteConfig } from "@/config/site";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { ManagementRealtimeSync } from "@/features/realtime/components/management-realtime-sync";
+import { RealtimeEditGuardProvider } from "@/features/realtime/components/realtime-edit-guard";
 import { UserAvatar } from "@/features/student/components/user-avatar";
 import { cn } from "@/lib/utils";
 
 interface AdminDashboardShellProps {
+  userId: string;
   pendingApplicationsCount: number;
   account: {
     displayName: string;
@@ -54,12 +57,15 @@ interface NavGroup {
 }
 
 export function AdminDashboardShell({
+  userId,
   pendingApplicationsCount,
   account,
   children,
 }: AdminDashboardShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const activeShopId =
+    pathname.match(/^\/admin\/shops\/([0-9a-f-]{36})/i)?.[1] ?? null;
 
   const navGroups: NavGroup[] = [
     {
@@ -237,7 +243,8 @@ export function AdminDashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <RealtimeEditGuardProvider>
+      <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="hidden w-72 shrink-0 flex-col border-r border-border bg-card p-4 lg:flex">
         {sidebarContent()}
@@ -280,6 +287,11 @@ export function AdminDashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ManagementRealtimeSync
+              mode="admin"
+              userId={userId}
+              activeShopId={activeShopId}
+            />
             <ThemeToggle />
             <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
               <Link href="/account">Account</Link>
@@ -293,5 +305,6 @@ export function AdminDashboardShell({
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
+    </RealtimeEditGuardProvider>
   );
 }

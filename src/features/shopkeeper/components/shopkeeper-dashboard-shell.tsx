@@ -31,6 +31,8 @@ import {
 import { siteConfig } from "@/config/site";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { ManagementRealtimeSync } from "@/features/realtime/components/management-realtime-sync";
+import { RealtimeEditGuardProvider } from "@/features/realtime/components/realtime-edit-guard";
 import { UserAvatar } from "@/features/student/components/user-avatar";
 import { cn } from "@/lib/utils";
 import type { Enums } from "@/types/database.generated";
@@ -44,6 +46,7 @@ export interface SwitcherShopOption {
 }
 
 interface ShopkeeperDashboardShellProps {
+  userId: string;
   shops: SwitcherShopOption[];
   account: {
     displayName: string;
@@ -54,6 +57,7 @@ interface ShopkeeperDashboardShellProps {
 }
 
 export function ShopkeeperDashboardShell({
+  userId,
   shops,
   account,
   children,
@@ -330,7 +334,8 @@ export function ShopkeeperDashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <RealtimeEditGuardProvider>
+      <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="hidden w-72 shrink-0 flex-col border-r border-border bg-card p-4 lg:flex">
         {sidebarContent()}
@@ -376,6 +381,11 @@ export function ShopkeeperDashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ManagementRealtimeSync
+              mode="shopkeeper"
+              userId={userId}
+              activeShopId={activeShop?.shopId ?? null}
+            />
             <ThemeToggle />
             <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
               <Link href="/account">Account</Link>
@@ -389,5 +399,6 @@ export function ShopkeeperDashboardShell({
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
+    </RealtimeEditGuardProvider>
   );
 }

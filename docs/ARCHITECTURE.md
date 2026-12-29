@@ -676,3 +676,34 @@ and verified on production `ngfnzvtzlwimpspfsjzi`):
   explicit separation banner whenever the shop itself is closed or unavailable.
   See [ITEM_AVAILABILITY_MANAGEMENT.md](ITEM_AVAILABILITY_MANAGEMENT.md) and
   [STEP_25_REPORT.md](STEP_25_REPORT.md).
+
+## 28. Step 26 announcements, offers and promotional management
+
+Shop notices, daily specials, promotional offers, private announcement photos,
+public `/announcements` discovery, and administrator moderation were added
+alongside migration `supabase/migrations/20261220001400_announcements_and_offers.sql`
+(applied and verified on production `ngfnzvtzlwimpspfsjzi`, 21 public tables).
+See [ANNOUNCEMENTS_AND_OFFERS.md](ANNOUNCEMENTS_AND_OFFERS.md) and
+[STEP_26_REPORT.md](STEP_26_REPORT.md).
+
+## 29. Step 27 Supabase Realtime integration and core functionality milestone
+
+Database-triggered scoped invalidation broadcasts (`realtime.send` +
+`realtime.messages` RLS), centralized singleton subscription management
+(`src/features/realtime/`), server-authoritative time-based transition
+scheduling (`/api/time` + `time-transitions.ts`), live permission revocation
+checks (`/api/realtime/session-check`), and unsaved-edit conflict protection
+were added alongside pending migration
+`supabase/migrations/20261220001500_realtime_broadcast_foundation.sql`.
+
+- **Zero raw table exposure:** Zero tables are added to `supabase_realtime`
+  publication; only minimal 5-field invalidation envelopes are broadcast, and
+  clients refetch authoritative server-rendered data via `router.refresh()`.
+- **Public & management wiring:** Mounted `PublicRealtimeSync` on `/`, `/shops`,
+  `/shops/[slug]`, and `/announcements` (1 channel per page, never per card) and
+  `ManagementRealtimeSync` + `RealtimeEditGuardProvider` inside
+  `ShopkeeperDashboardShell` and `AdminDashboardShell`.
+- **Milestone completion:** Concludes Phase D — Shop Management. See
+  [REALTIME_ARCHITECTURE.md](REALTIME_ARCHITECTURE.md),
+  [CORE_FUNCTIONALITY_MILESTONE.md](CORE_FUNCTIONALITY_MILESTONE.md), and
+  [STEP_27_REPORT.md](STEP_27_REPORT.md).

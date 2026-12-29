@@ -13,7 +13,7 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireRole("admin");
+  const context = await requireRole("admin");
   const [pendingApplicationsCount, header] = await Promise.all([
     getAdminPendingRequestCount(),
     getHeaderAccountSummary(),
@@ -21,6 +21,7 @@ export default async function AdminLayout({
 
   return (
     <AdminDashboardShell
+      userId={context.user_id}
       pendingApplicationsCount={pendingApplicationsCount}
       account={
         header.account ?? {

@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { AuthorizedImage } from "@/features/media/components/authorized-image";
+import { useRegisterUnsavedForm } from "@/features/realtime/components/realtime-edit-guard";
 import { saveShopAnnouncementAction } from "../announcements-actions";
 import {
   ANNOUNCEMENT_CATEGORY_META,
@@ -110,6 +111,7 @@ export function AnnouncementFormDialog({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const [isDirty, setIsDirty] = React.useState(false);
+  useRegisterUnsavedForm("announcement-form", open && isDirty);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = React.useState(false);
   const [confirmPublishOpen, setConfirmPublishOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);

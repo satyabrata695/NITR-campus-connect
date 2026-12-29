@@ -7,6 +7,8 @@ import { ErrorState } from "@/components/layout/state-blocks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_ROUTES } from "@/config/routes";
+import { PublicRealtimeSync } from "@/features/realtime/components/public-realtime-sync";
+import { publicCampusTopic } from "@/features/realtime/lib/realtime-types";
 import { PublicDirectoryClient } from "@/features/shops/components/public-directory-client";
 import {
   parsePublicDirectoryParams,
@@ -30,6 +32,12 @@ export default async function ShopsDirectoryPage({
   const rawParams = await searchParams;
   const parsedFilters = parsePublicDirectoryParams(rawParams);
   const result = await getPublicDirectoryData(parsedFilters);
+  const transitionTimestamps = result.ok
+    ? result.data.shops.flatMap((s) => [
+        s.effectiveStatus.expiresAt,
+        s.effectiveStatus.nextTransitionIso,
+      ])
+    : [];
 
   return (
     <main>
@@ -44,6 +52,11 @@ export default async function ShopsDirectoryPage({
                 : "Directory Unavailable"}
             </Badge>
             <Badge variant="outline">Open Public Directory · IST</Badge>
+            <PublicRealtimeSync
+              topic={publicCampusTopic()}
+              evaluatedAtIso={result.ok ? result.data.evaluatedAtIso : undefined}
+              transitionTimestamps={transitionTimestamps}
+            />
           </div>
 
           <SectionHeading

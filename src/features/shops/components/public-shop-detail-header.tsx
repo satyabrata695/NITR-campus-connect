@@ -1,3 +1,4 @@
+import type * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, MapPin } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-container";
@@ -20,7 +21,13 @@ import { AuthorizedImage } from "@/features/media/components/authorized-image";
 import { formatCampusTimestamp } from "../lib/effective-status";
 import type { PublicShopDetail } from "../types/public-shop";
 
-export function PublicShopDetailHeader({ shop }: { shop: PublicShopDetail }) {
+export function PublicShopDetailHeader({
+  shop,
+  realtimeSlot,
+}: {
+  shop: PublicShopDetail;
+  realtimeSlot?: React.ReactNode;
+}) {
   const { effectiveStatus } = shop;
 
   return (
@@ -54,12 +61,15 @@ export function PublicShopDetailHeader({ shop }: { shop: PublicShopDetail }) {
             </BreadcrumbList>
           </Breadcrumb>
 
-          <Button asChild variant="outline" size="sm">
-            <Link href={PUBLIC_ROUTES.SHOPS}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to Explore Shops
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {realtimeSlot}
+            <Button asChild variant="outline" size="sm">
+              <Link href={PUBLIC_ROUTES.SHOPS}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back to Explore Shops
+              </Link>
+            </Button>
+          </div>
         </div>
 
         {/* Storefront Hero Grid */}

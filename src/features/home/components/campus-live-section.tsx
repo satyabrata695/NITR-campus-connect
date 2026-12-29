@@ -12,17 +12,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PUBLIC_ROUTES } from "@/config/routes";
+import { PublicRealtimeSync } from "@/features/realtime/components/public-realtime-sync";
+import { publicCampusTopic } from "@/features/realtime/lib/realtime-types";
 import { formatCampusTimestamp } from "@/features/shops/lib/effective-status";
 import type { PublicShopSummary } from "@/features/shops/types/public-shop";
 
 interface CampusLiveSectionProps {
   recentUpdates: PublicShopSummary[];
   errorMessage?: string | null;
+  evaluatedAtIso?: string;
+  transitionTimestamps?: ReadonlyArray<string | null | undefined>;
 }
 
 export function CampusLiveSection({
   recentUpdates,
   errorMessage,
+  evaluatedAtIso,
+  transitionTimestamps,
 }: CampusLiveSectionProps) {
   return (
     <section className="relative bg-background">
@@ -42,14 +48,21 @@ export function CampusLiveSection({
               eyebrow="Campus Live"
               title="Know What Is Open"
               italicAccent="before you walk over"
-              description="Recent shopkeeper-confirmed availability updates from published campus shops. Automatic Realtime streaming is planned for a later step."
+              description="Shopkeeper-confirmed availability updates stream automatically as verified campus shops update their status, schedules, or offers."
               action={
-                <Button asChild>
-                  <Link href={PUBLIC_ROUTES.LIVE}>
-                    Explore Campus Live
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <PublicRealtimeSync
+                    topic={publicCampusTopic()}
+                    evaluatedAtIso={evaluatedAtIso}
+                    transitionTimestamps={transitionTimestamps}
+                  />
+                  <Button asChild>
+                    <Link href={PUBLIC_ROUTES.LIVE}>
+                      Explore Campus Live
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </div>
               }
             />
           </PourReveal>

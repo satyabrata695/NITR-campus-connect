@@ -22,6 +22,20 @@ export default async function HomePage() {
       : data.featuredShops
     : [];
 
+  const transitionTimestamps: Array<string | null | undefined> = data
+    ? [
+        ...data.recentUpdates.flatMap((s) => [
+          s.effectiveStatus.expiresAt,
+          s.effectiveStatus.nextTransitionIso,
+        ]),
+        ...data.featuredShops.flatMap((s) => [
+          s.effectiveStatus.expiresAt,
+          s.effectiveStatus.nextTransitionIso,
+        ]),
+        ...data.announcements.flatMap((a) => [a.startsAt, a.expiresAt]),
+      ]
+    : [];
+
   return (
     <main>
       <HeroSection
@@ -36,6 +50,8 @@ export default async function HomePage() {
       <CampusLiveSection
         recentUpdates={data?.recentUpdates ?? []}
         errorMessage={errorMessage}
+        evaluatedAtIso={data?.evaluatedAtIso}
+        transitionTimestamps={transitionTimestamps}
       />
       <FeaturedShopsSection
         featuredShops={data?.featuredShops ?? []}
