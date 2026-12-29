@@ -2,9 +2,16 @@
 
 ## Summary
 
-Step 27 implements the **Supabase Realtime integration** and completes **Phase D — Shop Management (Core Functionality Milestone)** on `main` (base commit `a8de6e7`, repository `https://github.com/satyabrata695/NITR-campus-connect.git`).
+Step 27 implements the **Supabase Realtime integration** and completes **Phase D — Shop Management (Core Functionality Milestone)** on `main` (base commit `a8de6e7`, feature commit `a7a6423`, repository `https://github.com/satyabrata695/NITR-campus-connect.git`).
 
-All Step 27 changes are **local-only and uncommitted** pending explicit user approval before applying `supabase/migrations/20261220001500_realtime_broadcast_foundation.sql` to production Supabase (`ngfnzvtzlwimpspfsjzi`) and pushing to `origin/main`.
+Step 27 has been applied to production Supabase (`ngfnzvtzlwimpspfsjzi`), pushed exclusively to `origin/main`, and verified live on Vercel at `https://campus-connect-teal-eta.vercel.app`.
+
+### Pre-Migration Focused Security Review & Fixes
+
+Before applying `20261220001500_realtime_broadcast_foundation.sql` to production, all 10 Realtime security controls were audited:
+1. **Cross-shop concurrent-transaction watermark fix (`src/features/realtime/lib/time-transitions.ts`):** Updated `RealtimeEventDeduplicator` to track `seq` watermarks per `(topic, shopId, domain)` instead of `(topic, domain)` so concurrent transactions on two different shops sharing `public:campus` never cause false out-of-order drops; added unit test coverage (`110/110` passing).
+2. **Authorization caching defense-in-depth:** Because Supabase Realtime caches `realtime.messages` `SELECT` RLS authorization per connected channel until disconnect or JWT refresh, zero business data ever enters any broadcast payload (only the 5-key invalidation envelope); triggers stop emitting to `public:shop:<id>` immediately once a shop is unpublished; active management sessions immediately tear down `manage:*` channels upon receiving `permissions` on `manage:user:<uid>` and re-verify via `/api/realtime/session-check`; and all server refetches/PostgREST reads enforce real-time RLS on every request.
+3. **Spoofing, isolation, cleanup & recovery:** Verified zero `INSERT`/`UPDATE`/`DELETE` policies on `realtime.messages`, zero tables in `supabase_realtime`, strict per-shop & per-user topic isolation, bounded exponential backoff (`max 6 retries -> delayed`), post-reconnect catch-up refetching, and automatic reference-counted channel removal on unmount.
 
 ---
 
@@ -44,8 +51,21 @@ All Step 27 changes are **local-only and uncommitted** pending explicit user app
 
 ---
 
-## Production Status & Remaining Holds
+## Production Deployment & Read-Only Live Verification Results
 
-- **Not Yet Deployed to Production:** Migration `20261220001500_realtime_broadcast_foundation.sql` has **not** been applied to production Supabase (`ngfnzvtzlwimpspfsjzi`), and Step 27 has **not** been committed or pushed to `origin/main` (production remains cleanly at Step 26, commit `a8de6e7`).
-- **Carry-Forward Public-Launch Holds:** Custom production SMTP, Supabase Auth redirect allowlist verification, administrator MFA, real NIT Rourkela shop onboarding, Supabase Free-tier Realtime connection capacity monitoring (200 peak concurrent connections), and the documented transitive `postcss` / `next lint` advisories remain tracked in [CORE_FUNCTIONALITY_MILESTONE.md](CORE_FUNCTIONALITY_MILESTONE.md).
-- **Ready for Production Deployment Approval:** Awaiting explicit user approval before applying `20261220001500_realtime_broadcast_foundation.sql` to `ngfnzvtzlwimpspfsjzi` and pushing Step 27 to `origin/main`.
+> **Verification Boundary (Local vs. Production):** All **mutation workflows** (live status, sold-out, price, bulk-price dedupe, offer publish, moderation, time-based override expiry, concurrent-edit conflict protection, shop unpublish revalidation, live assignment revocation, account suspension, and spoofed `channel.send` denial) were verified end-to-end against isolated **local Supabase** fixtures (subsequently deleted with `0` leftover rows/objects). **Production verification** below was strictly **read-only** with zero temporary production fixtures or shop modifications.
+
+| Production Check | Result |
+| --- | --- |
+| Linked Supabase project & dry run | **PASS** — confirmed `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`); dry run showed only `20261220001500_realtime_broadcast_foundation.sql` pending |
+| Production migration apply & synchronization (`npx supabase db push --remote`) | **PASS** — applied cleanly; **17/17** migrations synchronized (`20261220000100`–`20261220001500`) |
+| Production RLS, `realtime.messages`, triggers & publication audit (`ngfnzvtzlwimpspfsjzi`) | **PASS** — **21/21** `public` tables retain `RLS` + `FORCE RLS`; `realtime.messages` has RLS enabled, **4** `SELECT` policies (`campus_rt_*`), **0** client write policies; **0** raw tables in `supabase_realtime` publication; **13/13** `campus_private` Realtime functions `SECURITY DEFINER` with zero `anon`/`authenticated` `EXECUTE`; **12** `rt_notify_*` triggers active; `campus-images` bucket `public = false` |
+| Production data integrity (zero test fixtures created) | **PASS** — existing production records identical before and after migration (`profiles=3`, `active_admins=1`, `shops=1`, `assignments=1`, `catalog_items=0`, `announcements=0`, `storage_objects=0`) |
+| GitHub push (`origin/main`) | **PASS** — commit `a7a6423` pushed exclusively to `https://github.com/satyabrata695/NITR-campus-connect.git` |
+| Live Vercel endpoints (`https://campus-connect-teal-eta.vercel.app`) | **PASS** — `GET /api/time` HTTP `200` (`no-store`), `GET /api/health/supabase` HTTP `200` (`"status": "connected"`), `GET /api/realtime/session-check` HTTP `401` (`authenticated: false`), public `/`, `/shops`, `/announcements` HTTP `200`, protected `/shopkeeper/.../announcements` & `/admin/.../announcements` redirect to `/login` |
+| Genuine live public Realtime channel connectivity & Caramel/Mobile check (Chrome CDP) | **PASS** — anonymous visitor connected live (`data-realtime-state="connected"`, badge `"Live"`) to production `public:campus` on `/` (`1053ms`), `/shops` (`426ms`), and `/announcements` (`3ms` reused socket); Warm Cream (`#f3e9d7`), Burnt Amber/Caramel (`#92501f`), Inter/Manrope/Bodoni Moda typography, NITR emblem watermark, Liquid Pour SVG intact; Desktop Light (`1440×900`) & Mobile Dark (`390×844`) verified with **0** console/runtime/hydration errors and **0** horizontal overflow |
+
+## Remaining Public-Launch Holds (Preserved)
+
+- **Carry-Forward Public-Launch Holds:** Custom production SMTP, Supabase Auth redirect allowlist confirmation, administrator MFA, real NIT Rourkela shop onboarding, Supabase Free-tier Realtime connection capacity monitoring (200 peak concurrent connections), and the documented transitive `postcss` / `next lint` advisories remain tracked in [CORE_FUNCTIONALITY_MILESTONE.md](CORE_FUNCTIONALITY_MILESTONE.md).
+- **Next Step:** Step 27 and Phase D — Core Functionality Milestone are complete and production-verified. Step 28 has not been started and awaits separate user instruction.

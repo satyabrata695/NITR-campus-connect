@@ -29,6 +29,12 @@ Step 27 concludes **Phase D — Shop Management** and establishes the complete, 
 - **Step 26:** Shop announcements, daily specials, and promotional offers (`percentage`, `fixed_amount`, `special_price`), overlap rejection (`23P01`), deterministic Step 22 price precedence, private announcement photos, `/announcements` discovery feed, and private administrator moderation with atomic audit logging.
 - **Step 27:** Database-triggered scoped Realtime Broadcast invalidation (`realtime.send` + `realtime.messages` RLS), live multi-device synchronization across public pages & management dashboards, server-authoritative time-based transition scheduling, connection recovery with bounded backoff, unsaved-edit conflict protection, and live permission revocation teardown.
 
+## Production Verification Snapshot (Steps 1–27)
+
+- **Repository & Deployment:** `https://github.com/satyabrata695/NITR-campus-connect.git` (`main`, Step 27 feature commit `a7a6423`) → live on `https://campus-connect-teal-eta.vercel.app`.
+- **Database & Security (`ngfnzvtzlwimpspfsjzi`):** **17/17** synchronized migrations, **21/21** public tables with `RLS` + `FORCE RLS`, private `campus-images` bucket (`public = false`), **4** `SELECT`-only policies and **0** client write policies on `realtime.messages`, **0** raw tables in `supabase_realtime`.
+- **Verification Distinction:** All Step 21–27 **mutation, permission-revocation, suspension, and multi-device Realtime sync workflows** were verified against isolated local Supabase fixtures (cleaned to `0` rows). Production verification on `ngfnzvtzlwimpspfsjzi` and Vercel was strictly **read-only** (`GET /api/health/supabase` `"connected"`, `GET /api/time` HTTP `200`, `GET /api/realtime/session-check` HTTP `401`, protected route `/login` redirects, genuine live `public:campus` WebSocket connection, Caramel UI, and `0` mobile hydration/console errors), leaving existing production records untouched.
+
 ## Remaining Public-Launch Holds (Before Full Campus Promotion)
 
 Feature completeness through Step 27 does **not** automatically clear operational launch prerequisites:

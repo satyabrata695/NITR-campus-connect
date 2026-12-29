@@ -50,7 +50,8 @@ Every trigger calls `campus_private.emit_realtime_invalidation(p_topic, p_domain
 
 - **Strict Data Minimization:** Never includes row fields, descriptions, prices, private moderation notes, price history reasons, storage paths, signed URLs, emails, or user identities.
 - **Draft & Private Silence:** Triggers on `shops`, `catalog_categories`, `catalog_items`, `shop_media`, `shop_announcements`, and `shop_announcement_items` emit to `public:*` **only** when the affected shop is/was `published + verified` AND the affected entity is/was publicly visible. Draft shops, draft items, private categories, hidden scheduled announcements, and admin audit events never emit to public topics.
-- **Monotonic Ordering & Deduplication:** `seq` is drawn from `campus_private.realtime_event_seq`. Clients track seen `eventId`s (bounded 300-item ring) and per-`(topic, domain)` highest `seq` via `RealtimeEventDeduplicator`, dropping duplicates and out-of-order packets deterministically.
+- **Monotonic Ordering & Deduplication:** `seq` is drawn from `campus_private.realtime_event_seq`. Clients track seen `eventId`s (bounded 300-item ring) and per-`(topic, shopId, domain)` highest `seq` via `RealtimeEventDeduplicator`, dropping duplicates and out-of-order packets deterministically while preventing concurrent transactions across different shops sharing `public:campus` from causing false drops.
+- **Authorization Caching Defense-in-Depth:** Supabase Realtime caches `realtime.messages` `SELECT` RLS join checks in memory until disconnect or JWT refresh. Because broadcast envelopes contain zero business data, triggers cease emitting to `public:shop:<id>` immediately upon unpublication, management clients immediately tear down all `manage:*` channels on `permissions` signals (verified against `/api/realtime/session-check`), and every SSR/PostgREST refetch enforces real-time RLS, stale cached WebSocket connections cannot read unauthorized business data.
 
 ---
 
@@ -96,3 +97,9 @@ Documented Supabase Free-tier Realtime limits (verified against official Supabas
 - **Monthly message quota:** 2,000,000 messages/month
 
 Because NITR Campus Connect opens **at most 1 public channel per active browser tab** (`public:campus` OR `public:shop:<id>`), deduplicates bulk mutations to **1 broadcast per transaction**, suppresses hidden-tab refreshes, and emits zero messages for draft/private edits, a single campus shop update generates 1 message per subscribed active tab — staying well within Free-tier limits for early campus rollout and scaling cleanly when upgraded to Pro for full-campus peak traffic (>200 simultaneous active tabs).
+
+---
+
+## 8. Production Deployment & Verification State
+
+Migration `20261220001500_realtime_broadcast_foundation.sql` is applied to production Supabase (`ngfnzvtzlwimpspfsjzi`, **17/17** synchronized migrations, **21/21** `RLS` + `FORCE RLS` public tables, **4** `SELECT`-only policies and **0** client write policies on `realtime.messages`, **0** raw tables in `supabase_realtime`). Genuine anonymous `public:campus` WebSocket connectivity (`data-realtime-state="connected"`) was verified live on `https://campus-connect-teal-eta.vercel.app` (read-only); all end-to-end mutation, revocation, suspension, and spoofing workflows were verified against isolated local Supabase fixtures. See [STEP_27_REPORT.md](STEP_27_REPORT.md).
