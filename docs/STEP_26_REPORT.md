@@ -5,12 +5,12 @@
 Step 26 was implemented on `main` (base commit `30284fe`, repository
 `https://github.com/satyabrata695/NITR-campus-connect.git`) and completed
 across a handover where Codex finished static verification/documentation and
-Antigravity resumed and executed all blocked local database, regression, and
-interactive Chrome verification checks on the Windows host.
+Antigravity resumed and executed all local database, regression, interactive
+Chrome browser, and approved production deployment verification checks.
 
-All Step 26 changes remain uncommitted and local-only pending explicit user
-approval for production migration (`20261220001400_announcements_and_offers.sql`)
-and push to `origin/main`.
+Step 26 was deployed to production Supabase (`ngfnzvtzlwimpspfsjzi`), pushed to
+`origin/main` at commit `edf0197`, and verified live on Vercel at
+`https://campus-connect-teal-eta.vercel.app`.
 
 ### Inherited-Code Fixes Made During Verification
 
@@ -50,8 +50,20 @@ and push to `origin/main`.
 | Repository & build bundle secret scans (`repo-secret-scan.cjs`, `bundle-secret-scan.cjs`) | **PASS** — 416 repo files scanned (0 hits), 133 static JS bundles scanned (0 hits), `.env.local` gitignored |
 | Git hygiene (`git diff --check`) | **PASS** — zero whitespace errors |
 
-## Production Status & Remaining Holds
+## Production Deployment & Live Verification Results
 
-- **Not Yet Deployed to Production:** Migration `20261220001400_announcements_and_offers.sql` has **not** been applied to production Supabase (`ngfnzvtzlwimpspfsjzi`), and Step 26 has **not** been committed or pushed to `origin/main` (no Vercel deployment triggered). Production remains cleanly at Step 25 (`30284fe`, 15/15 migrations, 20/20 RLS+FORCE RLS tables).
-- **Pre-Existing Platform Launch Holds (Carry-Forward):** Transitive `postcss` advisory under `next@15.5.31`, `next lint` deprecation notice, production SMTP configuration, Supabase Auth redirect allowlist confirmation, administrator MFA, and real campus shop onboarding remain documented separately.
-- **Ready for Production Deployment Approval:** All mandatory Step 26 local database, security, regression, interactive browser, build, and secret-hygiene checks have passed. Awaiting explicit user approval to apply `20261220001400_announcements_and_offers.sql` to `ngfnzvtzlwimpspfsjzi` and commit/push Step 26 to `origin/main`.
+| Production Check | Result |
+| --- | --- |
+| Linked Supabase project & dry run | **PASS** — confirmed `NITR-campus-connect` (`ngfnzvtzlwimpspfsjzi`), only `20261220001400_announcements_and_offers.sql` pending; `0` incompatible announcements |
+| Production migration apply & synchronization (`npx supabase db push --remote`) | **PASS** — `20261220001400_announcements_and_offers.sql` applied cleanly; **16/16** migrations synchronized (`20261220000100`–`20261220001400`) |
+| Production RLS + FORCE RLS & security audit (`ngfnzvtzlwimpspfsjzi`) | **PASS** — **21/21** `public` tables have `RLS` + `FORCE RLS`; `0` leaked private columns to `anon`; `0` client write grants on announcement tables; **3/3** `SECURITY DEFINER` RPCs (`authenticated`-only); legacy `admin_set_announcement_state` revoked (`anon=false`, `authenticated=false`); `shop_announcements` constraints (4/4), `23P01` overlap guard, `shop_admin_events` moderation audit type, and private `campus-images` bucket (`public = false`) + `can_read_image` verified |
+| Production data integrity (zero temporary fixtures created) | **PASS** — existing production records unchanged before and after migration (`profiles=3`, `active_admins=1`, `shops=1`, `assignments=1`, `catalog_items=0`, `announcements=0`, `storage_objects=0`) |
+| GitHub push (`origin/main`) | **PASS** — commit `edf0197` pushed exclusively to `https://github.com/satyabrata695/NITR-campus-connect.git` |
+| Live Vercel deployment (`https://campus-connect-teal-eta.vercel.app`) | **PASS** — Step 26 deployed live; `GET /api/health/supabase` returned HTTP `200` (`"status": "connected"`); `/announcements` and `/shops` returned HTTP `200` |
+| Live protected route & Storage API enforcement | **PASS** — unauthenticated `/shopkeeper/shops/[id]/announcements` and `/admin/shops/[id]/announcements` redirect to `/login`; unauthenticated `POST /api/media/announcement` rejected (`401`/`403`) |
+| Live Caramel UI & Mobile `PourReveal` hydration check (Chrome CDP) | **PASS** — Warm Cream (`#f3e9d7`), Burnt Amber/Caramel (`#92501f`), Inter/Manrope/Bodoni Moda typography, NITR watermark, Liquid Pour SVG, and Step 26 bulletin intact; Desktop Light (`1440×900`) and Mobile Dark (`390×844`) on `/` and `/announcements` confirmed **0** console/runtime/hydration errors and **0** horizontal overflow |
+
+## Remaining Carry-Forward Launch Holds
+
+- **Pre-Existing Platform Launch Holds:** Transitive `postcss` advisory under `next@15.5.31`, `next lint` deprecation notice, production SMTP configuration, Supabase Auth redirect allowlist confirmation, administrator MFA, and real campus shop onboarding remain documented separately.
+- **Next Step:** Step 26 is complete and production-verified. Step 27 has not been started and awaits separate user instruction.

@@ -61,13 +61,10 @@ moderation fields and `shop_admin_events` record in the same transaction.
 
 ## Migration and verification state
 
-Migration `20261220001400_announcements_and_offers.sql` has passed clean local
-PostgreSQL replay (`16/16` migrations, `21/21` public tables under RLS + FORCE
-RLS), local PostgREST/RPC/Storage integration testing, Steps 21–25 regression
-suites, interactive Chrome light/dark/responsive verification, unit tests
-(`105/105`), typecheck, lint, production build, and secret scans.
-
-It remains local-only and has **not** yet been applied to production
-(`ngfnzvtzlwimpspfsjzi`) or pushed to `origin/main`. Production deployment
-awaits explicit user approval. See [STEP_26_REPORT.md](STEP_26_REPORT.md) for
-the full verification matrix and carry-forward launch holds.
+Migration `20261220001400_announcements_and_offers.sql` has been applied to
+production Supabase (`ngfnzvtzlwimpspfsjzi`, `16/16` synchronized migrations,
+`21/21` public tables under RLS + FORCE RLS), committed to `origin/main`
+(`edf0197`), and verified live on Vercel at
+`https://campus-connect-teal-eta.vercel.app`. See
+[STEP_26_REPORT.md](STEP_26_REPORT.md) for the full local and production
+verification matrices and carry-forward launch holds.
